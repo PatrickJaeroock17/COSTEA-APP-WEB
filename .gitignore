@@ -46,3 +46,6 @@ referencias/
 
 # originales de fotos y videos de stock (se procesan hacia public/media)
 medios-fuente/
+
+.vercel
+.env*
