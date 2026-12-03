@@ -1,5 +1,5 @@
 // Demanda simulada de la carta y alerta de stock bajo (legacy: services/inventory_sources.py
-// recipe_requirements + simulated_recipe_outputs, routes/inventory.py stock_alert). No mueve existencias.
+// recipe_requirements + simulated_recipe_outputs). No mueve existencias.
 import { D, type Dec, type Key, ZERO } from "@/lib/costing/decimal";
 import { calculateLine, type QuantityMode } from "@/lib/costing/recipes";
 
@@ -32,8 +32,6 @@ export type Simulation = {
   projectedQuantity: Dec;
   projectedValue: Dec | null;
   projectedAverage: Dec | null;
-  /** Alerta: la existencia real alcanza o cae por debajo de un lote de cada plato que usa el insumo. */
-  low: boolean;
   missing: Dec;
 };
 
@@ -58,7 +56,15 @@ export function simulateOutput(balance: { quantity: Dec; value: Dec | null } | n
     projectedQuantity,
     projectedValue,
     projectedAverage: projectedValue !== null ? (projectedQuantity.gt(0) ? projectedValue.div(projectedQuantity) : ZERO) : null,
-    low: quantity.lte(needed),
     missing: needed.gt(quantity) ? needed.minus(quantity) : new D(0),
   };
+}
+
+/**
+ * Alerta de stock bajo: la existencia está por debajo del mínimo del insumo. Mínimo 0 = sin alerta;
+ * sin movimientos, la existencia es 0.
+ */
+export function isLowStock(quantity: Dec | null, minimum: string): boolean {
+  const min = new D(minimum);
+  return min.gt(0) && (quantity ?? ZERO).lt(min);
 }

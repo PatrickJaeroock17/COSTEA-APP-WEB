@@ -4,7 +4,7 @@ import { D, type Dec, sum } from "@/lib/costing/decimal";
 import { type LedgerRow, type Movement, ledger } from "@/lib/costing/inventory";
 import type { QuantityMode } from "@/lib/costing/recipes";
 import { type MaterialRow, type MovementRow, fetchAll, getUnits, toMovement } from "@/lib/data/materials";
-import { type DishRecipe, type Simulation, recipeRequirements, simulateOutput } from "@/lib/inventory-view";
+import { type DishRecipe, type Simulation, isLowStock, recipeRequirements, simulateOutput } from "@/lib/inventory-view";
 
 const MOVEMENT_COLUMNS = "id, material_id, movement_on, kind, quantity::text, unit_cost::text, reference, voided, sale_id, plan_id";
 
@@ -17,6 +17,8 @@ export type StockRow = MaterialRow & {
   pending: boolean;
   dishes: string[];
   simulation: Simulation | null;
+  /** Activo y por debajo de su stock mínimo. */
+  low: boolean;
 };
 
 /**
@@ -71,6 +73,7 @@ export async function getInventory(restaurantId: string, productId: number | nul
         average: last?.average ?? null,
         pending: Boolean(last && last.value === null),
         dishes: req?.dishes ?? [],
+        low: m.active && isLowStock(last?.quantity ?? null, m.stock_minimo),
         simulation: req ? simulateOutput(last ? { quantity: last.quantity, value: last.value } : null, req.quantity) : null,
       };
     });
