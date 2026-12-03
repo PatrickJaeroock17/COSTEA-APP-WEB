@@ -68,3 +68,14 @@ export function isLowStock(quantity: Dec | null, minimum: string): boolean {
   const min = new D(minimum);
   return min.gt(0) && (quantity ?? ZERO).lt(min);
 }
+
+/**
+ * Filtros de «Existencias»: oculta los archivados sin movimientos y combina insumo y stock bajo.
+ * El filtro por plato se aplica antes, al leer los insumos de su receta.
+ */
+export function filterStock<T extends { id: number; active: boolean; quantity: Dec | null; low: boolean }>(
+  rows: T[],
+  { materialId, lowOnly }: { materialId: number | null; lowOnly: boolean },
+): T[] {
+  return rows.filter((r) => (r.active || r.quantity) && (!materialId || r.id === materialId) && (!lowOnly || r.low));
+}

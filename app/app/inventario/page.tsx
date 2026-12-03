@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableR
 import { canEdit, getAppContext } from "@/lib/auth";
 import { type StockRow, getInventory, getSavedPurchases } from "@/lib/data/inventory";
 import { formatDate, formatMoney, formatQty, formatUnitPrice } from "@/lib/format";
+import { filterStock } from "@/lib/inventory-view";
 import { limaToday } from "@/lib/materials";
 import { cn } from "@/lib/utils";
 
@@ -48,10 +49,12 @@ async function Content({ searchParams }: Props) {
   const productId = Number(sp.plato) || null;
   const [inventory, saved] = await Promise.all([getInventory(r.id, productId), editable ? getSavedPurchases(r.id) : Promise.resolve([])]);
   const lowOnly = sp.estado === "bajo";
-  const rows = inventory.rows.filter((x) => (x.active || x.quantity) && (!lowOnly || x.low));
+  const materialId = Number(sp.insumo) || null;
+  const options = filterStock(inventory.rows, { materialId: null, lowOnly: false });
+  const rows = filterStock(inventory.rows, { materialId, lowOnly });
   const low = inventory.rows.filter((x) => x.low);
   const pending = inventory.rows.filter((x) => x.pending);
-  const selected = inventory.rows.find((x) => x.id === Number(sp.insumo)) ?? null;
+  const selected = materialId ? (rows.find((x) => x.id === materialId) ?? null) : null;
   const qs = (extra: Record<string, string | number | null>) => {
     const p = new URLSearchParams();
     const all = { plato: productId, estado: lowOnly ? "bajo" : null, ...extra };
@@ -149,8 +152,9 @@ async function Content({ searchParams }: Props) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="block flex-1 text-sm font-bold text-ink">
+          {/* key: al elegir un insumo desde la tabla, los selectores vuelven a leer la URL. */}
+          <form key={`${productId}-${materialId}-${lowOnly}`} className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_14rem_auto]">
+            <label className="block min-w-0 text-sm font-bold text-ink">
               Plato
               <select name="plato" defaultValue={productId ? String(productId) : ""} className={cn(fieldClass, "mt-1.5 h-12")}>
                 <option value="">Todos los insumos</option>
@@ -161,7 +165,18 @@ async function Content({ searchParams }: Props) {
                 ))}
               </select>
             </label>
-            <label className="block text-sm font-bold text-ink sm:w-56">
+            <label className="block min-w-0 text-sm font-bold text-ink">
+              Insumo (ver su kardex)
+              <select name="insumo" defaultValue={options.some((x) => x.id === materialId) ? String(materialId) : ""} className={cn(fieldClass, "mt-1.5 h-12")}>
+                <option value="">Todos</option>
+                {options.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {name(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-bold text-ink">
               Mostrar
               <select name="estado" defaultValue={lowOnly ? "bajo" : ""} className={cn(fieldClass, "mt-1.5 h-12")}>
                 <option value="">Todos</option>
@@ -226,7 +241,9 @@ async function Content({ searchParams }: Props) {
             </TableBody>
           </Table>
         ) : (
-          <CardContent className="text-sm text-muted-foreground">{lowOnly ? "Ningún insumo con stock bajo." : "Aún no hay insumos."}</CardContent>
+          <CardContent className="text-sm text-muted-foreground">
+            {materialId ? (lowOnly ? "Ese insumo no tiene stock bajo o no coincide con el plato elegido." : "Ese insumo no coincide con el plato elegido.") : lowOnly ? "Ningún insumo con stock bajo." : "Aún no hay insumos."}
+          </CardContent>
         )}
       </Card>
 
