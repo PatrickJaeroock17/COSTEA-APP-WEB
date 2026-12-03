@@ -12,6 +12,7 @@ import { getCategories, getMaterialDetail, toCostVersion, toMovement } from "@/l
 import { formatDate, formatMoney, formatQty, formatUnitPrice } from "@/lib/format";
 import { materialName, periodDates, purchaseOptions } from "@/lib/materials";
 import { cn } from "@/lib/utils";
+import { wasteReason } from "@/lib/waste";
 
 export const metadata = { title: "costea — Insumo" };
 
@@ -273,7 +274,9 @@ async function Detail({ params, searchParams }: Props) {
                           ? `Plan de producción #${mv.plan_id}`
                           : mv.kind === "in"
                             ? "Compra"
-                            : mv.reference;
+                            : wasteReason(mv)
+                              ? `Merma · ${wasteReason(mv)}`
+                              : mv.reference;
                     return (
                       <tr key={mv.id} className={cn("border-b border-line-soft", mv.voided && "text-subtle line-through")}>
                         <td className="py-2.5 pr-3 whitespace-nowrap">{formatDate(mv.movement_on)}</td>

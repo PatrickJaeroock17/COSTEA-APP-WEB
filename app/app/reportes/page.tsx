@@ -6,6 +6,7 @@ import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { PlanStatusBox } from "@/components/app/costos/status";
 import { PrintButton } from "@/components/app/reportes/print-button";
 import { ReportCharts } from "@/components/app/reportes/report-charts";
+import { WasteReport } from "@/components/app/reportes/waste-report";
 import { budgetProgress, buildReportCharts } from "@/lib/report-charts";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,6 +51,13 @@ function Section({ title, text, children }: { title: string; text?: React.ReactN
   );
 }
 
+/** La merma no depende del plan: también se muestra cuando el mes no tiene uno. */
+const waste = (
+  <Suspense fallback={null}>
+    <WasteReport />
+  </Suspense>
+);
+
 async function Content({ searchParams }: Props) {
   const [sp, ctx] = await Promise.all([searchParams, getAppContext()]);
   if (!ctx.restaurant) return <CreateRestaurant name={ctx.user.name.split(" ")[0]} />;
@@ -61,7 +69,7 @@ async function Content({ searchParams }: Props) {
       <PrintButton />
     </PageHeader>
   );
-  if (!period) return <>{header}<div className="mt-6"><EmptyState title="Agrega un mes de trabajo" text="Créalo en Configuración." /></div></>;
+  if (!period) return <>{header}<div className="mt-6"><EmptyState title="Agrega un mes de trabajo" text="Créalo en Configuración." /></div>{waste}</>;
 
   // Mismo plan que Costo y precio (activo o el más reciente); se puede elegir otro escenario del mes.
   const plans = await getPlans(r.id, period.id);
@@ -78,6 +86,7 @@ async function Content({ searchParams }: Props) {
             </Link>
           </EmptyState>
         </div>
+        {waste}
       </>
     );
   }
@@ -171,6 +180,8 @@ async function Content({ searchParams }: Props) {
           </Card>
         ))}
       </div>
+
+      {waste}
 
       <ReportCharts data={buildReportCharts(result, actual, snap, budget?.number ?? null, cur)} periodLabel={period.label} />
 
