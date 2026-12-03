@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AlertTriangle, ArrowLeft, BookOpen, ChefHat, History, Pencil, Receipt, Scale } from "lucide-react";
 import { QuickPriceCard } from "@/components/app/costos/quick-costs";
 import { card } from "@/components/app/form";
+import { DishImage } from "@/components/app/platos/dish-image";
 import { IngredientForm, ProductDataForm, ProductStatus, RemoveIngredient, SalePriceForm, ScaleForm } from "@/components/app/platos/recipe-forms";
 import { canEdit, getAppContext } from "@/lib/auth";
 import { D, decimalText } from "@/lib/costing/decimal";
@@ -77,7 +78,9 @@ async function Detail({ params, searchParams }: Props) {
         <ArrowLeft className="size-4" aria-hidden />
         Platos y recetas
       </Link>
-      <div className="mt-2">
+      <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+        <DishImage name={p.name} sourceKey={p.source_key} sizes="(min-width: 640px) 256px, 100vw" priority className="w-full shrink-0 rounded-[24px] border border-line sm:w-64" />
+        <div className="min-w-0">
         <p className="text-xs font-bold uppercase tracking-label text-muted-foreground">{p.menu_category ?? "Sin categoría"}</p>
         <h1 className="font-brand text-3xl font-extrabold tracking-title text-heading sm:text-4xl">{isCurrent ? p.name : version.product_name}</h1>
         <p className="mt-2 flex flex-wrap gap-2 text-sm">
@@ -91,6 +94,7 @@ async function Detail({ params, searchParams }: Props) {
           {!p.active && <span className="rounded-full bg-field px-3 py-1 font-bold text-muted-foreground">Archivado</span>}
         </p>
         {p.description && isCurrent && <p className="mt-3 max-w-3xl text-ink-soft">{p.description}</p>}
+        </div>
       </div>
 
       {(sp.creado || sp.catalogo) && (

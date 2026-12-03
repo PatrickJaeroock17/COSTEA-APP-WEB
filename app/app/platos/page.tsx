@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AlertTriangle, ChefHat } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
+import { DishImage } from "@/components/app/platos/dish-image";
 import { CatalogDishes, NewProduct, PriceCell } from "@/components/app/platos/list-forms";
 import { canEdit, getAppContext } from "@/lib/auth";
 import { D } from "@/lib/costing/decimal";
@@ -121,7 +122,9 @@ function MineTab({ products, archived, currency, igvRate, hasAny }: { products: 
             const empty = !p.cost.lines.length;
             return (
               <li key={p.id}>
-                <Link href={`/app/platos/${p.id}`} className="card-hover flex h-full flex-col rounded-[24px] border border-line bg-white p-5">
+                <Link href={`/app/platos/${p.id}`} className="card-hover flex h-full flex-col overflow-hidden rounded-[24px] border border-line bg-white">
+                  <DishImage name={p.name} sourceKey={p.source_key} sizes="(min-width: 1024px) 368px, (min-width: 640px) 50vw, 100vw" />
+                  <span className="flex flex-1 flex-col p-5">
                   <span className="text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">{p.menu_category ?? "Sin categoría"}</span>
                   <span className="mt-1 font-brand text-lg font-extrabold leading-snug text-heading">{p.name}</span>
                   <span className="mt-1 text-xs text-muted-foreground">
@@ -146,6 +149,7 @@ function MineTab({ products, archived, currency, igvRate, hasAny }: { products: 
                       </span>
                     </span>
                   )}
+                  </span>
                 </Link>
               </li>
             );
