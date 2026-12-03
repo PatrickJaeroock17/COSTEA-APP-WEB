@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { canEdit, getAppContext } from "@/lib/auth";
 import { parseAmount } from "@/lib/materials";
 import { parsePayroll, payrollErrorMessage } from "@/lib/personal";
+import { parseGender } from "@/lib/personal-avatar";
 import { createClient } from "@/lib/supabase/server";
 
 export type PersonalState = {
@@ -38,16 +39,18 @@ async function editableRestaurant() {
 /* ───────────── Trabajadores ───────────── */
 
 function employeeValues(fd: FormData) {
-  return { name: text(fd, "name"), role: text(fd, "role"), document: text(fd, "document") };
+  return { name: text(fd, "name"), role: text(fd, "role"), document: text(fd, "document"), gender: text(fd, "gender") };
 }
 
-function validateEmployee(v: { name: string; role: string; document: string }) {
+function validateEmployee(v: { name: string; role: string; document: string; gender: string }, requireGender = false) {
   const errors: Record<string, string> = {};
   if (!v.name) errors.name = "Escribe el nombre del trabajador.";
   else if (v.name.length > 180) errors.name = "Usa hasta 180 caracteres.";
-  if (!v.role) errors.role = "Escribe el cargo.";
+  if (!v.role) errors.role = "Elige o escribe el cargo.";
   else if (v.role.length > 180) errors.role = "Usa hasta 180 caracteres.";
   if (v.document.length > 40) errors.document = "Usa hasta 40 caracteres.";
+  if (!parseGender(v.gender).ok) errors.gender = "Elige Hombre o Mujer.";
+  else if (requireGender && !v.gender) errors.gender = "Elige Hombre o Mujer.";
   return errors;
 }
 
@@ -68,13 +71,13 @@ export async function createEmployee(_prev: PersonalState, fd: FormData): Promis
   const values = employeeValues(fd);
   const ctx = await editableRestaurant();
   if (!ctx) return { error: "No tienes permiso para agregar personal.", values };
-  const errors = validateEmployee(values);
+  const errors = validateEmployee(values, true);
   if (Object.keys(errors).length) return { error: "Revisa los datos marcados.", fieldErrors: errors, values };
   if (await duplicate(ctx.restaurant!.id, values)) return { error: DUPLICATE, fieldErrors: { name: DUPLICATE }, values };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("employees")
-    .insert({ restaurant_id: ctx.restaurant!.id, name: values.name, role: values.role, document: values.document || null })
+    .insert({ restaurant_id: ctx.restaurant!.id, name: values.name, role: values.role, document: values.document || null, gender: values.gender || null })
     .select("id")
     .single();
   if (error || !data) return { error: dbMessage(error, "No pudimos registrar al trabajador."), values };
@@ -92,7 +95,7 @@ export async function updateEmployee(_prev: PersonalState, fd: FormData): Promis
   const supabase = await createClient();
   const { error } = await supabase
     .from("employees")
-    .update({ name: values.name, role: values.role, document: values.document || null, active: values.active === "on" })
+    .update({ name: values.name, role: values.role, document: values.document || null, gender: values.gender || null, active: values.active === "on" })
     .eq("restaurant_id", ctx.restaurant!.id)
     .eq("id", id);
   if (error) return { error: dbMessage(error, "No pudimos guardar los datos."), values };

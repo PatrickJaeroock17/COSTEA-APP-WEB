@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, CalendarDays, UserRound } from "lucide-react";
 import { card } from "@/components/app/form";
+import { EmployeeAvatar } from "@/components/app/personal/avatar";
 import { DeleteEmployee, EmployeeForm, PayrollForm } from "@/components/app/personal/forms";
 import { canEdit, getAppContext } from "@/lib/auth";
 import { laborCost } from "@/lib/costing/costing";
@@ -33,7 +34,7 @@ async function Detail({ params, searchParams }: Props) {
   const employeeId = Number(id);
   if (!r || !Number.isInteger(employeeId) || employeeId <= 0) notFound();
   const supabase = await createClient();
-  const { data: employee } = await supabase.from("employees").select("id, name, role, document, active").eq("restaurant_id", r.id).eq("id", employeeId).maybeSingle();
+  const { data: employee } = await supabase.from("employees").select("id, name, role, document, gender, active").eq("restaurant_id", r.id).eq("id", employeeId).maybeSingle();
   if (!employee) notFound();
   const [costs, recipes] = await Promise.all([getPeriodCosts(r.id), getRecipeOptions(r.id)]);
   const mine = costs.filter((c) => c.employee_id === employeeId);
@@ -49,8 +50,8 @@ async function Detail({ params, searchParams }: Props) {
         Personal
       </Link>
       <div className="mt-2 flex items-center gap-3">
-        <span className="grid size-12 place-items-center rounded-full bg-lime-500 font-brand text-xl font-extrabold text-heading">{employee.name.charAt(0)}</span>
-        <div>
+        <EmployeeAvatar name={employee.name} role={employee.role} gender={employee.gender} size="lg" />
+        <div className="min-w-0">
           <h1 className="font-brand text-3xl font-extrabold tracking-[-0.02em] text-heading">{employee.name}</h1>
           <p className="text-muted-foreground">
             {employee.role}

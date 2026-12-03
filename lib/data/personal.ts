@@ -4,7 +4,7 @@ import type { StaffInput } from "@/lib/costing/costing";
 import { type EmployeePeriodCostData, payrollInput } from "@/lib/costing/planning";
 import { fetchAll } from "@/lib/data/materials";
 
-export type EmployeeRow = { id: number; name: string; role: string; document: string | null; active: boolean };
+export type EmployeeRow = { id: number; name: string; role: string; document: string | null; gender: string | null; active: boolean };
 export type PeriodCostRow = {
   id: number;
   employee_id: number;
@@ -17,7 +17,7 @@ export type Operation = { employee_id: number; activity: string; minutes: string
 export async function getEmployees(restaurantId: string): Promise<EmployeeRow[]> {
   const supabase = await createClient();
   return fetchAll<EmployeeRow>((a, b) =>
-    supabase.from("employees").select("id, name, role, document, active").eq("restaurant_id", restaurantId).order("role").order("name").range(a, b),
+    supabase.from("employees").select("id, name, role, document, gender, active").eq("restaurant_id", restaurantId).order("role").order("name").range(a, b),
   );
 }
 
