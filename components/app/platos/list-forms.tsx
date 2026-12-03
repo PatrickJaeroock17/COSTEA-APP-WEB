@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DishImage } from "@/components/app/platos/dish-image";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Check, ChefHat, Loader2, Plus } from "lucide-react";
@@ -77,11 +78,13 @@ export function CatalogDishes({ dishes, canAdd, blockedReason }: { dishes: Catal
       {groups.map((group) => (
         <section key={group}>
           <h2 className="font-brand text-lg font-extrabold text-heading">{group}</h2>
-          <ul className="mt-3 grid gap-4 md:grid-cols-2">
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {dishes
               .filter((d) => (d.category ?? "Otros") === group)
               .map((d) => (
-                <li key={d.id} className="flex flex-col rounded-[24px] border border-line bg-white p-5">
+                <li key={d.id} className="flex flex-col overflow-hidden rounded-[24px] border border-line bg-white">
+                  <DishImage name={d.name} sourceKey={`catalogo:${d.id}`} sizes="(min-width: 1024px) 368px, (min-width: 640px) 50vw, 100vw" />
+                  <div className="flex flex-1 flex-col p-5">
                   <p className="font-bold text-heading">{d.name}</p>
                   {d.description && <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{d.description}</p>}
                   <p className="mt-3 text-xs font-semibold text-muted-foreground">
@@ -104,6 +107,7 @@ export function CatalogDishes({ dishes, canAdd, blockedReason }: { dishes: Catal
                       <BringButton />
                     </form>
                   ) : null}
+                  </div>
                 </li>
               ))}
           </ul>
