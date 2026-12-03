@@ -66,3 +66,16 @@ describe("presentaciones y unidades de compra", () => {
     ]);
   });
 });
+
+describe("stock mínimo", () => {
+  const base = { code: "ABA-001", name: "Arroz", category: "Abarrotes" };
+  const check = (stockMinimo?: string) => validateMaterial({ ...base, stockMinimo }, { codeEditable: true });
+
+  it("vacío cuenta como 0 y admite coma decimal", () => {
+    expect(check(undefined).values.stockMinimo).toBe("0");
+    expect(check("  ").values.stockMinimo).toBe("0");
+    expect(check("2,5").values.stockMinimo).toBe("2.5");
+  });
+
+  it.each(["-1", "abc", "1.234.5"])("rechaza %s", (raw) => expect(check(raw).errors).toHaveProperty("stockMinimo"));
+});

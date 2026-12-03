@@ -202,12 +202,14 @@ export function ConversionForm({ materialId, baseSymbol }: { materialId: number;
 export function MaterialDataForm({
   material,
   categories,
+  baseSymbol,
 }: {
-  material: { id: number; code: string; name: string; variety: string | null; category: string; supplier: string | null; fromCatalog: boolean };
+  material: { id: number; code: string; name: string; variety: string | null; category: string; supplier: string | null; stockMinimo: string; fromCatalog: boolean };
   categories: string[];
+  baseSymbol: string;
 }) {
   const { state, run, v, e } = useFormState(updateMaterial);
-  const val = (k: "code" | "name" | "variety" | "category" | "supplier") => v[k] ?? material[k] ?? "";
+  const val = (k: "code" | "name" | "variety" | "category" | "supplier" | "stockMinimo") => v[k] ?? material[k] ?? "";
   return (
     <form action={run} className="grid gap-4 sm:grid-cols-2" noValidate>
       <input type="hidden" name="materialId" value={material.id} />
@@ -234,6 +236,9 @@ export function MaterialDataForm({
       </Field>
       <Field label="Proveedor (opcional)" name="supplier" error={e.supplier} className="sm:col-span-2">
         {(p) => <input {...p} name="supplier" maxLength={180} defaultValue={val("supplier")} />}
+      </Field>
+      <Field label={`Stock mínimo (${baseSymbol})`} name="stockMinimo" error={e.stockMinimo} hint="Deja 0 si no quieres definir un mínimo." className="sm:col-span-2">
+        {(p) => <input {...p} name="stockMinimo" inputMode="decimal" defaultValue={val("stockMinimo")} />}
       </Field>
       <Footer state={state} label="Guardar datos" />
     </form>

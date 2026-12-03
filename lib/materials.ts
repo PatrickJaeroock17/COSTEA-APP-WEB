@@ -46,6 +46,7 @@ export interface MaterialValues {
   variety: string;
   category: string;
   supplier: string;
+  stockMinimo: string;
 }
 
 /** legacy: MaterialForm (edición). El código solo se valida si el insumo es propio. */
@@ -56,6 +57,8 @@ export function validateMaterial(input: Record<string, unknown>, { codeEditable 
     variety: String(input.variety ?? "").trim(),
     category: String(input.category ?? "").trim(),
     supplier: String(input.supplier ?? "").trim(),
+    // Vacío = sin mínimo.
+    stockMinimo: String(input.stockMinimo ?? "").trim() || "0",
   };
   const errors: Partial<Record<keyof MaterialValues, string>> = {};
   if (codeEditable && !MATERIAL_CODE.test(v.code)) errors.code = "Usa tres letras, un guion y tres números; por ejemplo ABA-001.";
@@ -65,6 +68,9 @@ export function validateMaterial(input: Record<string, unknown>, { codeEditable 
   if (!v.category) errors.category = "Escribe o elige una categoría.";
   else if (v.category.length > 100) errors.category = "Usa hasta 100 caracteres.";
   if (v.supplier.length > 180) errors.supplier = "Usa hasta 180 caracteres.";
+  const min = parseAmount(v.stockMinimo);
+  if ("error" in min) errors.stockMinimo = min.error;
+  else v.stockMinimo = min.value;
   return { values: v, errors };
 }
 

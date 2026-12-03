@@ -27,7 +27,7 @@ export async function getInventory(restaurantId: string, productId: number | nul
   const supabase = await createClient();
   const [materials, movements, products, versions, units] = await Promise.all([
     fetchAll<MaterialRow>((a, b) =>
-      supabase.from("materials").select("id, code, name, variety, category, supplier, base_unit_code, active, catalog_material_id").eq("restaurant_id", restaurantId).order("name").order("id").range(a, b),
+      supabase.from("materials").select("id, code, name, variety, category, supplier, base_unit_code, active, catalog_material_id, stock_minimo::text").eq("restaurant_id", restaurantId).order("name").order("id").range(a, b),
     ),
     fetchAll<MovementRow>((a, b) => supabase.from("inventory_movements").select(MOVEMENT_COLUMNS).eq("restaurant_id", restaurantId).order("id").range(a, b) as never),
     fetchAll<{ id: number; name: string }>((a, b) => supabase.from("products").select("id, name").eq("restaurant_id", restaurantId).eq("active", true).order("name").range(a, b)),

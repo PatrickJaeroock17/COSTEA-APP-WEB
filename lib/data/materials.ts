@@ -65,6 +65,8 @@ export type MaterialRow = {
   base_unit_code: string;
   active: boolean;
   catalog_material_id: number | null;
+  /** En la unidad base; "0" = sin mínimo. */
+  stock_minimo: string;
 };
 
 /** Versión de precio → entrada del motor. */
@@ -118,7 +120,7 @@ export async function getMaterialSummaries(restaurantId: string, onDate: string)
     fetchAll<MaterialRow>((a, b) =>
       supabase
         .from("materials")
-        .select("id, code, name, variety, category, supplier, base_unit_code, active, catalog_material_id")
+        .select("id, code, name, variety, category, supplier, base_unit_code, active, catalog_material_id, stock_minimo::text")
         .eq("restaurant_id", restaurantId)
         .order("name")
         .order("id")
@@ -158,7 +160,7 @@ export async function getMaterialDetail(restaurantId: string, id: number) {
   const supabase = await createClient();
   const { data: material } = await supabase
     .from("materials")
-    .select("id, code, name, variety, category, supplier, base_unit_code, active, catalog_material_id, created_at")
+    .select("id, code, name, variety, category, supplier, base_unit_code, active, catalog_material_id, stock_minimo::text, created_at")
     .eq("restaurant_id", restaurantId)
     .eq("id", id)
     .maybeSingle();

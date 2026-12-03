@@ -253,7 +253,7 @@ export async function addConversion(_prev: MaterialState, fd: FormData): Promise
 /* ───────────── Datos y estado ───────────── */
 
 export async function updateMaterial(_prev: MaterialState, fd: FormData): Promise<MaterialState> {
-  const raw = Object.fromEntries(["code", "name", "variety", "category", "supplier"].map((k) => [k, text(fd, k)]));
+  const raw = Object.fromEntries(["code", "name", "variety", "category", "supplier", "stockMinimo"].map((k) => [k, text(fd, k)]));
   const access = await editableMaterial(Number(text(fd, "materialId")));
   if ("error" in access) return { error: access.error, values: raw };
   if (!access.material.active) return { error: "El insumo está archivado. Restáuralo para editarlo.", values: raw };
@@ -270,6 +270,7 @@ export async function updateMaterial(_prev: MaterialState, fd: FormData): Promis
       variety: values.variety || null,
       category: values.category,
       supplier: values.supplier || null,
+      stock_minimo: exact(values.stockMinimo),
     })
     .eq("id", access.material.id);
   if (error) {
