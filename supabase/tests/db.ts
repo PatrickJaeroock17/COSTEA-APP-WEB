@@ -17,6 +17,14 @@ export async function createDb() {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant execute on function auth.uid() to authenticated, anon;
     grant usage on schema public to authenticated, anon;
+    -- Storage mínimo: solo lo que usan las migraciones (buckets, objects y foldername).
+    create schema storage;
+    grant usage on schema storage to authenticated, anon;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (id bigint generated always as identity primary key, bucket_id text, name text);
+    alter table storage.objects enable row level security;
+    grant select, insert, update, delete on storage.objects to authenticated;
+    create function storage.foldername(name text) returns text[] language sql immutable as $$ select trim_array(string_to_array(name, '/'), 1) $$;
   `);
   for (const file of readdirSync(MIGRATIONS).sort()) {
     await db.exec(readFileSync(join(MIGRATIONS, file), "utf8").replace(/^﻿/, ""));
