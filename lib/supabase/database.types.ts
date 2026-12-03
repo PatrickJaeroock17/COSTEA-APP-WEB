@@ -379,14 +379,14 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "active": boolean,"created_at": string,"document": string | null,"id": number,"name": string,"photo_path": string | null,"restaurant_id": string,"role": string,"updated_at": string
+                    "active": boolean,"created_at": string,"document": string | null,"gender": string | null,"id": number,"name": string,"photo_path": string | null,"restaurant_id": string,"role": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"document"?: string | null,"id"?: never,"name": string,"photo_path"?: string | null,"restaurant_id": string,"role": string,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"document"?: string | null,"gender"?: string | null,"id"?: never,"name": string,"photo_path"?: string | null,"restaurant_id": string,"role": string,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"document"?: string | null,"id"?: never,"name"?: string,"photo_path"?: string | null,"restaurant_id"?: string,"role"?: string,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"document"?: string | null,"gender"?: string | null,"id"?: never,"name"?: string,"photo_path"?: string | null,"restaurant_id"?: string,"role"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

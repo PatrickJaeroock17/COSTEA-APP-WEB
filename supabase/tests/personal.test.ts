@@ -91,3 +91,12 @@ describe("eliminar y aislamiento", () => {
     expect(ops.every((r) => r.n === 0)).toBe(true);
   });
 });
+
+describe("género del trabajador", () => {
+  it("acepta hombre, mujer o vacío, y nada más", async () => {
+    const { id } = await one<{ id: number }>(A, "insert into employees (restaurant_id, name, role) values ($1, 'Luis Paz', 'Mozo') returning id", [ra]);
+    expect((await one<{ gender: string | null }>(A, "select gender from employees where id = $1", [id])).gender).toBeNull();
+    for (const gender of ["hombre", "mujer", null]) expect(await t.fails(A, "update employees set gender = $1 where id = $2", [gender, id])).toBeNull();
+    for (const gender of ["", "otro", "Mujer"]) expect((await t.fails(A, "update employees set gender = $1 where id = $2", [gender, id]))?.code).toBe("23514");
+  });
+});
