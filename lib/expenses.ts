@@ -1,4 +1,5 @@
 // Gastos del mes (legacy: forms/planning.py ConceptForm y routes/planning.py concept_edit).
+import { Bike, Droplet, Flame, Megaphone, Store, Tag, Zap, type LucideIcon } from "lucide-react";
 import { parseAmount } from "@/lib/materials";
 import type { AllocationBasis, ConceptKind } from "@/lib/costing/costing";
 
@@ -23,6 +24,29 @@ export const BEHAVIORS = [
 
 /** Nombre o comprobante normalizado (legacy: " ".join(x.casefold().split())). */
 export const normalize = (s: string) => s.toLocaleLowerCase("es").split(/\s+/).filter(Boolean).join(" ");
+
+/** Íconos por palabra clave del nombre del concepto; gana la primera regla que coincide. */
+const CONCEPT_ICONS: { words: string[]; icon: LucideIcon }[] = [
+  { words: ["alquiler", "alquileres", "arriendo", "local"], icon: Store },
+  { words: ["publicidad", "marketing", "anuncio", "anuncios"], icon: Megaphone },
+  { words: ["delivery", "reparto", "repartos"], icon: Bike },
+  { words: ["luz", "electricidad", "electrica", "electrico"], icon: Zap },
+  { words: ["agua"], icon: Droplet },
+  { words: ["gas", "glp"], icon: Flame },
+];
+
+/** Ícono de un concepto de gasto según su nombre (palabras completas, sin mayúsculas ni tildes); `Tag` si no coincide. */
+export function conceptIcon(name: string): LucideIcon {
+  const words = new Set(
+    name
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLocaleLowerCase("es")
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean),
+  );
+  return CONCEPT_ICONS.find((r) => r.words.some((w) => words.has(w)))?.icon ?? Tag;
+}
 
 export interface ConceptValues {
   name: string;
