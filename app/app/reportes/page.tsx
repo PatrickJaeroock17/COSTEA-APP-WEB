@@ -17,7 +17,8 @@ import { type BudgetSnapshot, getBudget } from "@/lib/data/budgets";
 import { evaluatePlan, getMonthPlanEvaluation, getPlans } from "@/lib/data/plan";
 import { getMonthlyResults } from "@/lib/data/sales";
 import { BASES } from "@/lib/expenses";
-import { formatMoney, formatQty } from "@/lib/format";
+import { formatDate, formatMoney, formatQty } from "@/lib/format";
+import { limaToday } from "@/lib/materials";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { igvLabel } from "@/lib/restaurants";
@@ -28,7 +29,7 @@ type Props = { searchParams: Promise<{ plan?: string }> };
 
 export default function ReportesPage({ searchParams }: Props) {
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-6xl" data-report>
       <Suspense fallback={<div className="h-[600px] animate-pulse rounded-3xl bg-white" aria-busy="true" aria-label="Cargando" />}>
         <Content searchParams={searchParams} />
       </Suspense>
@@ -36,12 +37,12 @@ export default function ReportesPage({ searchParams }: Props) {
   );
 }
 
-const pct = (d: Dec | string | null | undefined) => (d ? `${new D(d).times(100).toDecimalPlaces(1).toFixed()} %` : "—");
+const pct = (d: Dec | string | null | undefined) => (d ? `${new D(d).times(100).toFixed(1)} %` : "—");
 const BASIS_LABEL = Object.fromEntries(BASES.map((b) => [b.value, b.label]));
 
-function Section({ title, text, children }: { title: string; text?: React.ReactNode; children: React.ReactNode }) {
+function Section({ print, title, text, children }: { print: string; title: string; text?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card className="mt-6 break-inside-avoid">
+    <Card className="mt-6" data-print={print}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {text && <CardDescription>{text}</CardDescription>}
@@ -107,8 +108,15 @@ async function Content({ searchParams }: Props) {
 
   return (
     <>
-      {header}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="print:hidden">{header}</div>
+      {/* Encabezado solo del papel. */}
+      <div className="hidden border-b border-line pb-3 print:block">
+        <p className="font-brand text-2xl font-extrabold text-heading">{r.name}</p>
+        <p className="text-sm text-ink-soft">
+          Reporte de costos · {period.label} · {plan.name} · {fresh ? "Cálculo revisado" : "Vista previa"} · Impreso el {formatDate(limaToday())}
+        </p>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <p className="text-sm text-ink-soft">
           <strong className="text-heading">{plan.name}</strong> · {period.label} · {fresh ? "Cálculo revisado" : "Vista previa: revisa el cálculo en el plan"}. No se suman otros escenarios.
         </p>
@@ -129,7 +137,7 @@ async function Content({ searchParams }: Props) {
         )}
       </div>
 
-      <p className="mt-4 flex items-start gap-2 rounded-2xl bg-info-soft px-4 py-3 text-sm text-info-text">
+      <p data-note className="mt-4 flex items-start gap-2 rounded-2xl bg-info-soft px-4 py-3 text-sm text-info-text">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         Producción igual a ventas; sin inventarios ni productos en proceso. Costo completo gerencial para fijar precios; no es una valoración contable de inventarios. Moneda: {cur}. IGV del restaurante: {igvLabel(r.igvRate)}.
       </p>
@@ -139,7 +147,7 @@ async function Content({ searchParams }: Props) {
         </div>
       )}
 
-      <div className="cascade mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-2">
+      <div data-print="resumen" className="cascade mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
         {(
           [
             { k: "Ventas netas estimadas", v: formatMoney(t.sales, cur), n: `Sin IGV · ${result.rows.length} ${result.rows.length === 1 ? "plato" : "platos"} en el plan`, icon: Wallet },
@@ -185,7 +193,7 @@ async function Content({ searchParams }: Props) {
 
       <ReportCharts data={buildReportCharts(result, actual, snap, budget?.number ?? null, cur)} periodLabel={period.label} />
 
-      <Section title="Cuadro de costos y precios" text="Por porción; CIF y gastos como totales asignados en el mes. Precios redondeados a céntimos; las sumas usan precisión completa.">
+      <Section print="costos" title="Cuadro de costos y precios" text="Por porción; CIF y gastos como totales asignados en el mes. Precios redondeados a céntimos; las sumas usan precisión completa.">
         <Table className="min-w-[1100px]">
           <TableHeader>
             <TableRow>
@@ -228,7 +236,7 @@ async function Content({ searchParams }: Props) {
         </Table>
       </Section>
 
-      <Section title="Origen de los costos por plato" text="Materiales del lote con su precio y versión, y trabajo por porción.">
+      <Section print="origen" title="Origen de los costos por plato" text="Materiales del lote con su precio y versión, y trabajo por porción.">
         <CardContent className="space-y-3">
           {result.rows.map((row) => (
             <details key={String(row.id)} className="group rounded-2xl bg-surface p-4 open:bg-white open:ring-1 open:ring-line">
@@ -282,7 +290,7 @@ async function Content({ searchParams }: Props) {
         </CardContent>
       </Section>
 
-      <Section title="Capacidad y conciliación del personal">
+      <Section print="personal" title="Capacidad y conciliación del personal">
         <Table className="min-w-[960px]">
           <TableHeader>
             <TableRow>
@@ -318,7 +326,7 @@ async function Content({ searchParams }: Props) {
         {!result.staff.length && <CardContent className="text-sm text-muted-foreground">Sin personal configurado en este mes.</CardContent>}
       </Section>
 
-      <Section title="Distribución de CIF y gastos" text="Cada concepto se reparte con su base; el residuo de precisión va a la mayor base y los céntimos cuadran con el importe.">
+      <Section print="distribucion" title="Distribución de CIF y gastos" text="Cada concepto se reparte con su base; el residuo de precisión va a la mayor base y los céntimos cuadran con el importe.">
         <CardContent className="space-y-4">
           {result.allocations.map((c) => (
             <div key={c.id} className="rounded-2xl border border-line">
@@ -356,8 +364,8 @@ async function Content({ searchParams }: Props) {
         </CardContent>
       </Section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="Conciliación del periodo" text="Utilidad = ventas sin IGV − materiales − MOD disponible − CIF − gastos. La MOD ociosa es costo del periodo; la nómina no se resta dos veces.">
+      <div className="grid gap-6 lg:grid-cols-2 print:block">
+        <Section print="conciliacion" title="Conciliación del periodo" text="Utilidad = ventas sin IGV − materiales − MOD disponible − CIF − gastos. La MOD ociosa es costo del periodo; la nómina no se resta dos veces.">
           <Table>
             <TableBody>
               {(
@@ -393,7 +401,7 @@ async function Content({ searchParams }: Props) {
           </Table>
         </Section>
 
-        <Section title="Insumos consolidados para producir" text="Cantidades brutas con merma y rendimiento incluidos.">
+        <Section print="insumos" title="Insumos consolidados para producir" text="Cantidades brutas con merma y rendimiento incluidos.">
           <Table className="min-w-[420px]">
             <TableHeader>
               <TableRow>
@@ -419,6 +427,7 @@ async function Content({ searchParams }: Props) {
       </div>
 
       <Section
+        print="real"
         title="Real vs. presupuesto"
         text={
           snap ? (

@@ -328,7 +328,9 @@
    en lugar de cortarse; sin tooltips ni cursores de hover en papel. */
 @media print {
   [data-slot="chart"] { height: auto !important; aspect-ratio: auto !important; }
+  /* Recharts 3 mete el gráfico en un div de ancho 0: sin darle ancho, el SVG al 100 % desaparece. */
   [data-slot="chart"] .recharts-responsive-container,
+  [data-slot="chart"] .recharts-responsive-container > div,
   [data-slot="chart"] .recharts-wrapper { width: 100% !important; height: auto !important; max-width: 100%; }
   [data-slot="chart"] .recharts-surface { width: 100% !important; height: auto !important; }
   [data-slot="chart"] .recharts-tooltip-wrapper,
@@ -401,4 +403,69 @@ dialog[open]::backdrop { animation: enter-fade 0.2s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
   .aurora-drift-a, .aurora-drift-b, .aurora-drift-c, .enter-up, .enter-fade, .enter-pop, .enter-page, .enter-step, .pop-in, .bar-fill, .bar-slide,
   .cascade > *, dialog[open], dialog[open]::backdrop { animation: none; }
+}
+
+/* Reportes en papel: tablas al ancho de la hoja, filas enteras y secciones largas que continúan. */
+@media print {
+  /* Toda la hoja: sin el flex del body ni el fondo del sistema. */
+  html, body { width: 100%; background: white; }
+  body:has([data-report]) { display: block; }
+  body:has([data-report]) div:has([data-report]) { background: white; width: auto; max-width: none; min-height: 0; }
+  body:has([data-report]) main { padding: 0; }
+  .enter-page, .cascade > *, .grow-x, .grow-y { animation: none !important; }
+  /* Ancho fijo = A4 horizontal menos 12 mm por lado: Chrome puede maquetar al ancho de una hoja vertical. */
+  [data-report] { width: 273mm; max-width: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Orden del papel: resumen, cuadro y merma; luego los gráficos; después la conciliación y al final el detalle.
+     Los dos contenedores se disuelven para poder ordenar sus tarjetas junto con las demás. */
+  [data-report] { display: flex; flex-direction: column; }
+  [data-report] > * { order: 9; flex-shrink: 0; }
+  [data-report] > :is(div:not([data-print]):not([data-report-charts]):not(:has([data-print])), [data-note], [data-print="resumen"]) { order: 0; }
+  [data-report] > [data-print="costos"] { order: 1; }
+  [data-report] > [data-print="merma"] { order: 2; }
+  [data-report] > :is([data-report-charts], div:has(> [data-print="conciliacion"])),
+  [data-report] [data-report-charts] > div:not([data-print]) { display: contents; }
+  [data-report] [data-print="grafico-costo"] { order: 3; }
+  [data-report] [data-print="grafico-margen"] { order: 4; }
+  [data-report] [data-print="grafico-composicion"] { order: 5; }
+  [data-report] [data-report-charts] [data-print="personal"] { order: 6; }
+  [data-report] [data-report-charts] [data-print="real"] { order: 7; }
+  [data-report] [data-print="conciliacion"] { order: 8; }
+  [data-report] :is([data-report-charts] [data-print], [data-print="conciliacion"], [data-print="insumos"]) { margin-top: 4mm !important; flex-shrink: 0; }
+  [data-report] [data-print="insumos"] { order: 9; }
+  [data-report] > [data-note] { padding: 2mm 3mm; font-size: 8pt; margin-top: 2mm; }
+  [data-report] [data-slot="card-description"] { font-size: 8.5pt; }
+  [data-report] [data-print="resumen"] { margin-top: 3mm; }
+  /* Cada tarjeta entera en una página; solo las dos largas pueden continuar. */
+  [data-report] [data-slot="card"] { overflow: visible; break-inside: avoid; --card-spacing: 3mm; gap: 2mm; border-radius: 3mm; }
+  [data-report] :is([data-print="origen"], [data-print="distribucion"]) { break-inside: auto; }
+  [data-report] [data-print]:not([data-slot="card"] [data-print]) { margin-top: 4mm; }
+  [data-report] [data-report-charts] { margin-top: 0; }
+  /* Alto máximo del dibujo para que el gráfico quepa con su título en una hoja. */
+  [data-report] [data-report-charts] [data-slot="chart"] .recharts-surface { max-height: 120mm; }
+  /* En pantalla ocupan media columna: sin tope, al estirarse salen con letras enormes. */
+  [data-report] :is([data-print="grafico-margen"], [data-print="grafico-composicion"]) [data-slot="chart"] { max-width: 150mm; margin-inline: auto; }
+  [data-report] [data-slot="card-header"] { break-inside: avoid; break-after: avoid; }
+  [data-report] [data-slot="table-container"] { overflow: visible; }
+  [data-report] [data-slot="table"] { width: 100%; min-width: 0 !important; font-size: 9pt; }
+  [data-report] :is([data-slot="table-head"], [data-slot="table-cell"]) { padding: 2px 5px; }
+  [data-report] [data-slot="table-head"] { white-space: normal; letter-spacing: 0; font-size: 7.5pt; }
+  /* Cuadro de costos: nombres en una línea para que quepa en la primera hoja. */
+  [data-report] [data-print="costos"] [data-slot="table"] { font-size: 8pt; }
+  [data-report] [data-print="costos"] :is([data-slot="table-head"], [data-slot="table-cell"]) { padding: 1.5px 3px; }
+  [data-report] [data-print="costos"] [data-slot="table-cell"] { white-space: nowrap; }
+  [data-report] [data-print="personal"] ul { grid-template-columns: 1fr 1fr; gap: 1.5mm 8mm; }
+  [data-report] [data-print="personal"] ul li > * { margin-top: 0.5mm; }
+  [data-report] [data-capacity-idle] { padding: 2mm 3mm; }
+  [data-report] [data-capacity-idle] > span { display: none; }
+  [data-report] [data-capacity-idle] p { margin-top: 0; }
+  [data-report] [data-capacity-idle] p.tabular-nums { font-size: 13pt; }
+  [data-report] tr, [data-report] details li { break-inside: avoid; }
+  /* Importes en una sola línea («S/ 27.18» no se parte). */
+  [data-report] [data-slot="table-cell"].tabular-nums { white-space: nowrap; }
+  [data-report] [data-slot="table"] { font-size: 8.5pt; }
+  /* Cifras del resumen más chicas para que cada importe quepa en su tarjeta. */
+  [data-report] [data-print="resumen"] p.tabular-nums { font-size: 16pt; white-space: nowrap; }
+  [data-report] thead { display: table-header-group; }
+  /* El total sale una sola vez, al final de la tabla. */
+  [data-report] tfoot { display: table-row-group; }
 }

@@ -55,7 +55,7 @@ export default function CapacityChart({ data, currency }: { data: ReportChartsDa
         {!data.staff.length && <li className="text-sm text-muted-foreground">Sin personal configurado en este mes.</li>}
       </ul>
 
-      <div className="rounded-2xl border border-line bg-surface p-4">
+      <div data-capacity-idle className="rounded-2xl border border-line bg-surface p-4">
         <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600">
           <Clock className="size-5" aria-hidden />
         </span>
