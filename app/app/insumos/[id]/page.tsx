@@ -223,13 +223,18 @@ async function Detail({ params, searchParams }: Props) {
           <Section icon={BookOpen} title="Datos del insumo">
             {editable ? (
               <MaterialDataForm
-                material={{ id: m.id, code: m.code, name: m.name, variety: m.variety, category: m.category, supplier: m.supplier, fromCatalog: m.catalog_material_id !== null }}
+                material={{ id: m.id, code: m.code, name: m.name, variety: m.variety, category: m.category, supplier: m.supplier, stockMinimo: m.stock_minimo, fromCatalog: m.catalog_material_id !== null }}
                 categories={categories}
+                baseSymbol={base.symbol}
               />
             ) : (
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <dt className="text-muted-foreground">Proveedor</dt>
                 <dd className="font-semibold">{m.supplier ?? "—"}</dd>
+                <dt className="text-muted-foreground">Stock mínimo</dt>
+                <dd className="font-semibold">
+                  {formatQty(m.stock_minimo)} {base.symbol}
+                </dd>
               </dl>
             )}
             {canEdit(r.role) && (

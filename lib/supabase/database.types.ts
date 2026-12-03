@@ -509,14 +509,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "active": boolean,"base_unit_code": string,"catalog_material_id": number | null,"category": string,"code": string,"created_at": string,"id": number,"name": string,"restaurant_id": string,"supplier": string | null,"updated_at": string,"variety": string | null
+                    "active": boolean,"base_unit_code": string,"catalog_material_id": number | null,"category": string,"code": string,"created_at": string,"id": number,"name": string,"restaurant_id": string,"stock_minimo": number,"supplier": string | null,"updated_at": string,"variety": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"base_unit_code": string,"catalog_material_id"?: number | null,"category": string,"code": string,"created_at"?: string,"id"?: never,"name": string,"restaurant_id": string,"supplier"?: string | null,"updated_at"?: string,"variety"?: string | null
+                    "active"?: boolean,"base_unit_code": string,"catalog_material_id"?: number | null,"category": string,"code": string,"created_at"?: string,"id"?: never,"name": string,"restaurant_id": string,"stock_minimo"?: number,"supplier"?: string | null,"updated_at"?: string,"variety"?: string | null
                   }
                   Update: {
-                    "active"?: boolean,"base_unit_code"?: string,"catalog_material_id"?: number | null,"category"?: string,"code"?: string,"created_at"?: string,"id"?: never,"name"?: string,"restaurant_id"?: string,"supplier"?: string | null,"updated_at"?: string,"variety"?: string | null
+                    "active"?: boolean,"base_unit_code"?: string,"catalog_material_id"?: number | null,"category"?: string,"code"?: string,"created_at"?: string,"id"?: never,"name"?: string,"restaurant_id"?: string,"stock_minimo"?: number,"supplier"?: string | null,"updated_at"?: string,"variety"?: string | null
                   }
                   Relationships: [
                     {

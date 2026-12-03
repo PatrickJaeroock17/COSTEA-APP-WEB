@@ -60,7 +60,7 @@ describe("operaciones por receta", () => {
 
   it("valida las marcas de aplicabilidad", async () => {
     expect((await t.fails(A, "select public.set_recipe_work($1, false, true)", [recipe]))?.message).toMatch(/Retira las operaciones/);
-    const { id: mat } = await one<{ id: number }>(A, "select id from materials where restaurant_id = $1 limit 1", [ra]);
+    const { id: mat } = await one<{ id: number }>(A, "select id from materials where restaurant_id = $1 and base_unit_code = 'kg' order by id limit 1", [ra]);
     const { id: cost } = await one<{ id: number }>(A, "select id from material_cost_versions where material_id = $1 limit 1", [mat]);
     const { id: product } = await one<{ id: number }>(A, "select product_id id from recipe_versions where id = $1", [recipe]);
     await t.as(A, "select public.save_recipe($1, 1, $2::jsonb)", [product, JSON.stringify([{ material_id: mat, cost_version_id: cost, quantity: "1", unit_key: "unit:kg", mode: "gross", rate: "0" }])]);

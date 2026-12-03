@@ -164,3 +164,16 @@ describe("historial inmutable y aislamiento", () => {
     expect(await t.fails(B, "select public._seed_catalog_opening($1)", [ra])).not.toBeNull();
   });
 });
+
+describe("stock mínimo", () => {
+  it("empieza en 0, se puede editar y no admite negativos", async () => {
+    const { id, min } = await one<{ id: number; min: string }>(A, "select id, stock_minimo::text min from materials where restaurant_id = $1 order by id limit 1", [ra]);
+    expect(min).toBe("0");
+    await t.as(A, "update materials set stock_minimo = 2.5 where id = $1", [id]);
+    expect(await one(A, "select stock_minimo::text min from materials where id = $1", [id])).toEqual({ min: "2.5" });
+    expect((await t.fails(A, "update materials set stock_minimo = -1 where id = $1", [id]))?.code).toBe("23514");
+    // Otro restaurante no puede cambiarlo.
+    await t.as(B, "update materials set stock_minimo = 9 where id = $1", [id]);
+    expect(await one(A, "select stock_minimo::text min from materials where id = $1", [id])).toEqual({ min: "2.5" });
+  });
+});
