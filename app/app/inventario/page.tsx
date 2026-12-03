@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AlertTriangle, Boxes } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
-import { ImportPurchase, ReceiptForm, SeedOpening } from "@/components/app/inventario/forms";
+import { ImportPurchase, ReceiptForm, SeedOpening, VoidWaste, WasteForm } from "@/components/app/inventario/forms";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { formatDate, formatMoney, formatQty, formatUnitPrice } from "@/lib/forma
 import { filterStock } from "@/lib/inventory-view";
 import { limaToday } from "@/lib/materials";
 import { cn } from "@/lib/utils";
+import { wasteReason } from "@/lib/waste";
 
 export const metadata = { title: "costea — Inventario" };
 
@@ -33,6 +34,8 @@ const name = (m: { name: string; variety: string | null }) => (m.variety ? `${m.
 
 function movementLabel(r: StockRow["rows"][number]) {
   const mv = r.movement;
+  const waste = wasteReason(mv);
+  if (waste) return `Merma · ${waste}`;
   if (mv.reference.startsWith("Stock inicial")) return "Stock inicial del catálogo";
   if (mv.sale_id) return `Venta #${mv.sale_id}`;
   if (mv.plan_id) return `Plan de producción #${mv.plan_id}`;
@@ -101,6 +104,23 @@ async function Content({ searchParams }: Props) {
               defaultDate={limaToday()}
               defaultMaterial={selected?.id}
               currency={r.currency}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {editable && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Registrar merma</CardTitle>
+            <CardDescription>Derrames, caídas, vencidos o mal estado. Se descuenta del stock al costo promedio y se resume en Reportes.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <WasteForm
+              materials={inventory.rows.filter((x) => x.active && x.quantity?.gt(0)).map((x) => ({ id: x.id, label: `${name(x)} · ${formatQty(x.quantity!)} ${x.unit}` }))}
+              defaultDate={limaToday()}
+              defaultMaterial={selected?.id}
+              token={crypto.randomUUID().replace(/-/g, "")}
             />
           </CardContent>
         </Card>
@@ -275,7 +295,12 @@ async function Content({ searchParams }: Props) {
               {selected.rows.map((row) => (
                 <TableRow key={row.movement.id}>
                   <TableCell className="whitespace-nowrap">{formatDate(row.movement.movement_on)}</TableCell>
-                  <TableCell>{movementLabel(row)}</TableCell>
+                  <TableCell>
+                    <span className="flex flex-wrap items-center gap-2">
+                      {movementLabel(row)}
+                      {editable && wasteReason(row.movement) && <VoidWaste movementId={row.movement.id} />}
+                    </span>
+                  </TableCell>
                   <TableCell numeric>{row.movement.kind === "in" ? formatQty(row.movement.quantity) : ""}</TableCell>
                   <TableCell numeric>{row.movement.kind === "out" ? formatQty(row.movement.quantity) : ""}</TableCell>
                   <TableCell numeric>{row.unitCost ? formatUnitPrice(row.unitCost, r.currency) : <TableEmpty />}</TableCell>

@@ -70,3 +70,17 @@ describe("apertura y aislamiento", () => {
     expect(await t.as(B, "select id from inventory_movements where restaurant_id = $1", [ra])).toEqual([]);
   });
 });
+
+describe("merma como salida del kardex", () => {
+  it("solo un editor del restaurante la registra", async () => {
+    const owner = "00000000-0000-0000-0000-000000000901";
+    const other = "00000000-0000-0000-0000-000000000902";
+    const db = await createDb();
+    await db.signUp(owner, { name: "Ana", restaurant: "Merma" });
+    await db.signUp(other, { name: "Beto" });
+    const [m] = await db.as<{ id: number; restaurant_id: string }>(owner, "select id, restaurant_id from materials order by id limit 1");
+    const insert = "insert into inventory_movements (restaurant_id, material_id, movement_on, kind, quantity, unit_cost, reference) values ($1, $2, current_date, 'out', 1, 0, $3)";
+    expect(await db.fails(owner, insert, [m.restaurant_id, m.id, "Merma · Otro · a"])).toBeNull();
+    expect((await db.fails(other, insert, [m.restaurant_id, m.id, "Merma · Otro · b"]))?.code).toBe("42501");
+  }, 60_000);
+});
