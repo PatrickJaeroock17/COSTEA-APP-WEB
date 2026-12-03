@@ -13,7 +13,7 @@ export async function WasteReport() {
   if (!r) return null;
   const months = await getWasteReport(r.id);
   return (
-    <Card className="mt-6 break-inside-avoid">
+    <Card className="mt-6" data-print="merma">
       <CardHeader>
         <CardTitle>Merma por mes</CardTitle>
         <CardDescription>

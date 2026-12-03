@@ -33,9 +33,9 @@ const CapacityChart = dynamic(() => import("./capacity-chart"), {
   loading: skeleton("h-40"),
 });
 
-function ChartCard({ title, text, className, children }: { title: string; text?: React.ReactNode; className?: string; children: React.ReactNode }) {
+function ChartCard({ print, title, text, className, children }: { print: string; title: string; text?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <Card className={cn("min-w-0 break-inside-avoid", className)}>
+    <Card className={cn("min-w-0 break-inside-avoid", className)} data-print={print}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {text && <CardDescription>{text}</CardDescription>}
@@ -50,6 +50,7 @@ export function ReportCharts({ data, periodLabel }: { data: ReportChartsData; pe
   return (
     <div className="mt-6 grid gap-6 print:block print:space-y-6" data-report-charts>
       <ChartCard
+        print="grafico-costo"
         title="Costo por porción y precio neto"
         text="Capas del costo completo por porción; la marca oscura es el precio neto sin IGV. El espacio entre ambos es el margen."
       >
@@ -61,21 +62,21 @@ export function ReportCharts({ data, periodLabel }: { data: ReportChartsData; pe
       </ChartCard>
 
       <div className="grid gap-6 lg:grid-cols-2 print:block print:space-y-6">
-        <ChartCard title="Composición de los costos del periodo" text="Materiales, MOD asignada, CIF, gastos y MOD no absorbida suman los costos del periodo.">
+        <ChartCard print="grafico-composicion" title="Composición de los costos del periodo" text="Materiales, MOD asignada, CIF, gastos y MOD no absorbida suman los costos del periodo.">
           <CostCompositionChart parts={data.composition.parts} total={data.composition.total} currency={cur} />
         </ChartCard>
-        <ChartCard title="Margen por plato" text="Resultado sobre la venta neta de cada porción.">
+        <ChartCard print="grafico-margen" title="Margen por plato" text="Resultado sobre la venta neta de cada porción.">
           <MarginChart data={data.margins} withoutPrice={data.withoutPrice} breakeven={data.breakeven} currency={cur} periodLabel={periodLabel} />
         </ChartCard>
       </div>
 
       {data.budget && (
-        <ChartCard title="Real vs. presupuesto" text={`Ventas registradas de ${periodLabel} frente al presupuesto v${data.budget.version} publicado.`}>
+        <ChartCard print="real" title="Real vs. presupuesto" text={`Ventas registradas de ${periodLabel} frente al presupuesto v${data.budget.version} publicado.`}>
           <BudgetChart data={data.budget} currency={cur} />
         </ChartCard>
       )}
 
-      <ChartCard title="Capacidad del personal" text="Requerido por el plan frente a lo disponible de cada trabajador.">
+      <ChartCard print="personal" title="Capacidad del personal" text="Requerido por el plan frente a lo disponible de cada trabajador.">
         <CapacityChart data={data.capacity} currency={cur} />
       </ChartCard>
     </div>
