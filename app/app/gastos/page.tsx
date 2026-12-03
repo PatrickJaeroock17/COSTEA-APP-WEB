@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Suspense } from "react";
-import { Info, Pencil, Receipt } from "lucide-react";
+import { Info, Pencil, Receipt, Users } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { NewConcept, ToggleConcept } from "@/components/app/gastos/forms";
@@ -14,7 +14,7 @@ import { overheadTables } from "@/lib/costing/reports";
 import { getConcepts, getProductChoices } from "@/lib/data/expenses";
 import { getEmployees, getPeriodCosts, staffInputs } from "@/lib/data/personal";
 import { getAllocationLines } from "@/lib/data/plan";
-import { BASES, BEHAVIORS, KINDS } from "@/lib/expenses";
+import { BASES, BEHAVIORS, KINDS, conceptIcon } from "@/lib/expenses";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -146,18 +146,31 @@ async function Content({ searchParams }: Props) {
                   <TableBody>
                     {g.rows.map((row) => {
                       const c = row.id !== null ? byId.get(Number(row.id)) : undefined;
+                      const Icon = row.payroll ? Users : conceptIcon(row.name);
                       return (
                         <TableRow key={row.key} className={cn(!row.active && "text-muted-foreground")}>
                           <TableCell>
-                            {row.payroll ? (
-                              <Link href="/app/personal" className="font-bold text-heading hover:underline">
-                                {row.name}
-                              </Link>
-                            ) : (
-                              <span className="font-bold text-heading">{row.name}</span>
-                            )}
-                            {!row.active && <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-bold">Excluido</span>}
-                            {row.payroll && <span className="block text-xs text-muted-foreground">Parte indirecta de la planilla</span>}
+                            <div className="flex items-center gap-3">
+                              <span
+                                className={cn(
+                                  "grid size-8 shrink-0 place-items-center rounded-xl",
+                                  row.active ? "bg-brand-100 text-brand-600" : "bg-surface text-muted-foreground",
+                                )}
+                              >
+                                <Icon className="size-4" aria-hidden />
+                              </span>
+                              <div className="min-w-0">
+                                {row.payroll ? (
+                                  <Link href="/app/personal" className="font-bold text-heading hover:underline">
+                                    {row.name}
+                                  </Link>
+                                ) : (
+                                  <span className="font-bold text-heading">{row.name}</span>
+                                )}
+                                {!row.active && <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-bold">Excluido</span>}
+                                {row.payroll && <span className="block text-xs text-muted-foreground">Parte indirecta de la planilla</span>}
+                              </div>
+                            </div>
                           </TableCell>
                           <TableCell>{c ? BEHAVIOR_LABEL[c.behavior] : "Fijo"}</TableCell>
                           <TableCell>{BASIS_LABEL[row.basis] ?? row.basis}</TableCell>

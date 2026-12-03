@@ -1,6 +1,7 @@
 // Casos de ConceptForm y de la referencia normalizada de concept_edit (forms/planning.py, routes/planning.py).
 import { describe, expect, it } from "vitest";
-import { normalize, parseConcept } from "../expenses";
+import { Bike, Droplet, Flame, Megaphone, Store, Tag, Zap } from "lucide-react";
+import { conceptIcon, normalize, parseConcept } from "../expenses";
 
 const base = { name: "Luz y agua", referenceKey: "", kind: "cif", amount: "800", behavior: "fixed", basis: "equivalent", justification: "Recibos de octubre", active: "on", targets: [] };
 
@@ -26,5 +27,25 @@ describe("gastos del mes", () => {
     [{ targets: ["x"] }, "targets"],
   ])("rechaza %#", (change, field) => {
     expect(parseConcept({ ...base, ...change })).toHaveProperty(`errors.${field}`);
+  });
+});
+
+describe("ícono del concepto", () => {
+  it.each([
+    ["Alquiler del local", Store],
+    ["Publicidad en redes", Megaphone],
+    ["Comisión de DELIVERY", Bike],
+    ["Luz y agua", Zap],
+    ["Energía eléctrica", Zap],
+    ["Agua potable", Droplet],
+    ["Gas GLP", Flame],
+  ])("%s", (name, icon) => {
+    expect(conceptIcon(name)).toBe(icon);
+  });
+
+  it("usa palabras completas y un ícono genérico si no coincide", () => {
+    expect(conceptIcon("Gastos bancarios")).toBe(Tag);
+    expect(conceptIcon("Aguaymanto")).toBe(Tag);
+    expect(conceptIcon("")).toBe(Tag);
   });
 });
