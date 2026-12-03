@@ -48,8 +48,8 @@ async function Content({ searchParams }: Props) {
   const productId = Number(sp.plato) || null;
   const [inventory, saved] = await Promise.all([getInventory(r.id, productId), editable ? getSavedPurchases(r.id) : Promise.resolve([])]);
   const lowOnly = sp.estado === "bajo";
-  const rows = inventory.rows.filter((x) => (x.active || x.quantity) && (!lowOnly || x.simulation?.low));
-  const low = inventory.rows.filter((x) => x.simulation?.low);
+  const rows = inventory.rows.filter((x) => (x.active || x.quantity) && (!lowOnly || x.low));
+  const low = inventory.rows.filter((x) => x.low);
   const pending = inventory.rows.filter((x) => x.pending);
   const selected = inventory.rows.find((x) => x.id === Number(sp.insumo)) ?? null;
   const qs = (extra: Record<string, string | number | null>) => {
@@ -71,7 +71,7 @@ async function Content({ searchParams }: Props) {
         {[
           { k: "Valor del inventario", v: formatMoney(inventory.totalValue, r.currency), n: "Al promedio ponderado" },
           { k: "Insumos con stock", v: String(inventory.rows.filter((x) => x.quantity?.gt(0)).length), n: `de ${inventory.rows.filter((x) => x.active).length} activos` },
-          { k: "Stock bajo", v: String(low.length), n: "No alcanza para un lote de cada plato" },
+          { k: "Stock bajo", v: String(low.length), n: "Por debajo de su stock mínimo" },
           { k: "Valoración pendiente", v: String(pending.length), n: "Salidas mayores a las entradas" },
         ].map((c) => (
           <Card key={c.k} size="sm">
@@ -145,7 +145,7 @@ async function Content({ searchParams }: Props) {
         <CardHeader>
           <CardTitle>Existencias</CardTitle>
           <CardDescription>
-            «Un lote de la carta» suma lo que usa un lote de la receta vigente de cada plato activo; es una salida simulada que no mueve el inventario.
+            «Un lote de la carta» suma lo que usa un lote de la receta vigente de cada plato activo; es una salida simulada que no mueve el inventario. El stock mínimo se define en la ficha de cada insumo.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -174,11 +174,12 @@ async function Content({ searchParams }: Props) {
           </form>
         </CardContent>
         {rows.length ? (
-          <Table className="min-w-[880px]">
+          <Table className="min-w-[980px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Insumo</TableHead>
                 <TableHead numeric>Stock</TableHead>
+                <TableHead numeric>Mínimo</TableHead>
                 <TableHead numeric>Promedio</TableHead>
                 <TableHead numeric>Valor</TableHead>
                 <TableHead numeric>Un lote de la carta</TableHead>
@@ -196,20 +197,29 @@ async function Content({ searchParams }: Props) {
                     <span className="block text-xs text-muted-foreground">{x.code}</span>
                   </TableCell>
                   <TableCell numeric>{x.quantity ? `${formatQty(x.quantity)} ${x.unit}` : <TableEmpty />}</TableCell>
+                  <TableCell numeric>{Number(x.stock_minimo) > 0 ? `${formatQty(x.stock_minimo)} ${x.unit}` : <TableEmpty />}</TableCell>
                   <TableCell numeric>{x.average && x.quantity?.gt(0) ? formatUnitPrice(x.average, r.currency) : <TableEmpty />}</TableCell>
                   <TableCell numeric>{x.value ? formatMoney(x.value, r.currency) : x.pending ? <span className="text-warning-text">Pendiente</span> : <TableEmpty />}</TableCell>
                   <TableCell numeric>{x.simulation ? `${formatQty(x.simulation.needed)} ${x.unit}` : <TableEmpty />}</TableCell>
                   <TableCell numeric>{x.simulation ? `${formatQty(x.simulation.projectedQuantity)} ${x.unit}` : <TableEmpty />}</TableCell>
                   <TableCell>
-                    {x.pending ? (
-                      <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning-text">Valoración pendiente</span>
-                    ) : x.simulation?.low ? (
-                      <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger-text">Stock bajo</span>
-                    ) : x.simulation ? (
-                      <span className="rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success-text">Alcanza</span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Sin uso en la carta</span>
-                    )}
+                    <div className="flex flex-col items-start gap-1">
+                      {x.low && (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger-text">
+                          <AlertTriangle className="size-3.5" aria-hidden />
+                          Stock bajo
+                        </span>
+                      )}
+                      {x.pending ? (
+                        <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning-text">Valoración pendiente</span>
+                      ) : x.low ? null : x.simulation?.missing.gt(0) ? (
+                        <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning-text">No alcanza para la carta</span>
+                      ) : x.simulation ? (
+                        <span className="rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success-text">Alcanza</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Sin uso en la carta</span>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -274,12 +284,11 @@ async function Content({ searchParams }: Props) {
             </TableBody>
           </Table>
           {!selected.rows.length && <CardContent className="text-sm text-muted-foreground">Sin movimientos.</CardContent>}
-          {selected.simulation?.low && (
+          {selected.low && (
             <CardContent>
-              <p className="flex items-start gap-2 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning-text">
+              <p className="flex items-start gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger-text">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                Stock bajo: hay {formatQty(selected.quantity ?? 0)} {selected.unit} y un lote de cada plato que lo usa necesita {formatQty(selected.simulation.needed)} {selected.unit}
-                {selected.simulation.missing.gt(0) ? ` (faltan ${formatQty(selected.simulation.missing)} ${selected.unit})` : ""}.
+                Stock bajo: hay {formatQty(selected.quantity ?? 0)} {selected.unit} y el mínimo es {formatQty(selected.stock_minimo)} {selected.unit}.
               </p>
             </CardContent>
           )}
