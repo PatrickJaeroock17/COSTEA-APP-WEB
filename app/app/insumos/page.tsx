@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, Package, Search } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { CatalogList } from "@/components/app/insumos/catalog-list";
+import { CategoryIcon } from "@/components/app/insumos/category-icon";
 import { NewMaterial } from "@/components/app/insumos/new-material";
 import { inputClass } from "@/components/auth/fields";
 import { canEdit, getAppContext } from "@/lib/auth";
@@ -180,14 +181,17 @@ function MineSection({
                     className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-surface md:grid-cols-[88px_1fr_150px_150px_28px]"
                   >
                     <span className="order-2 font-mono text-xs font-bold text-muted-foreground md:order-none">{m.code}</span>
-                    <span className="order-1 col-span-2 min-w-0 md:order-none md:col-span-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate font-bold text-heading">{materialName(m)}</span>
-                        {!m.active && <span className="rounded-full bg-field px-2 py-0.5 text-xs font-bold text-muted-foreground">Archivado</span>}
-                      </span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {m.category}
-                        {m.catalog_material_id ? " · Catálogo" : " · Propio"}
+                    <span className="order-1 col-span-2 flex min-w-0 items-center gap-3 md:order-none md:col-span-1">
+                      <CategoryIcon category={m.category} />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate font-bold text-heading">{materialName(m)}</span>
+                          {!m.active && <span className="rounded-full bg-field px-2 py-0.5 text-xs font-bold text-muted-foreground">Archivado</span>}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {m.category}
+                          {m.catalog_material_id ? " · Catálogo" : " · Propio"}
+                        </span>
                       </span>
                     </span>
                     <span className="order-3 text-right text-sm tabular-nums md:order-none">

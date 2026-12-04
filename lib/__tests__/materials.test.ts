@@ -1,6 +1,7 @@
 // Casos de forms/material.py y purchase_options de routes/materials.py.
 import { describe, expect, it } from "vitest";
-import { parseAmount, parseDate, periodDates, purchaseOptions, validateConversionLabel, validateMaterial } from "../materials";
+import { Beef, Carrot, Citrus, CupSoda, Drumstick, Egg, Fish, Leaf, Milk, Package, Shrimp, Wheat } from "lucide-react";
+import { materialCategoryIcon, parseAmount, parseDate, periodDates, purchaseOptions, validateConversionLabel, validateMaterial } from "../materials";
 
 const units = [
   { code: "g", name: "Gramo", symbol: "g", dimension: "mass", numerator: 1, denominator: 1 },
@@ -78,4 +79,37 @@ describe("stock mínimo", () => {
   });
 
   it.each(["-1", "abc", "1.234.5"])("rechaza %s", (raw) => expect(check(raw).errors).toHaveProperty("stockMinimo"));
+});
+
+describe("ícono de la categoría del insumo", () => {
+  it.each([
+    ["Abarrotes, Granos y Condimentos", Wheat],
+    ["Bebidas", CupSoda],
+    ["Carnes y Aves", Beef],
+    ["Frutas", Citrus],
+    ["Hierbas y Especias", Leaf],
+    ["Lácteos y Huevos", Milk],
+    ["Mariscos y Algas", Shrimp],
+    ["Pescados", Fish],
+    ["Verduras y Hortalizas", Carrot],
+  ])("catálogo: %s", (category, icon) => {
+    expect(materialCategoryIcon(category)).toBe(icon);
+  });
+
+  it.each([
+    ["POLLO", Drumstick],
+    ["Huevos", Egg],
+    ["lacteos", Milk],
+    ["Tubérculos", Carrot],
+    ["Gaseosas y licores", CupSoda],
+  ])("variante escrita a mano: %s", (category, icon) => {
+    expect(materialCategoryIcon(category)).toBe(icon);
+  });
+
+  it("usa palabras completas y un ícono genérico si no coincide", () => {
+    expect(materialCategoryIcon("Descartables")).toBe(Package);
+    expect(materialCategoryIcon("Resinas")).toBe(Package);
+    expect(materialCategoryIcon("")).toBe(Package);
+    expect(materialCategoryIcon(null)).toBe(Package);
+  });
 });
