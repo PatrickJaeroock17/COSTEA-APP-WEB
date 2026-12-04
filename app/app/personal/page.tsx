@@ -122,7 +122,7 @@ function TeamTab({ employees, staffOf, currency }: { employees: Awaited<ReturnTy
             <li key={e.id}>
               <Link href={`/app/personal/${e.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-surface md:grid-cols-[1fr_150px_170px_24px]">
                 <span className="flex min-w-0 items-center gap-3">
-                  <EmployeeAvatar name={e.name} role={e.role} gender={e.gender} />
+                  <EmployeeAvatar name={e.name} role={e.role} gender={e.gender} photoUrl={e.photo_url} />
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
                       <span className="truncate font-bold text-heading">{e.name}</span>

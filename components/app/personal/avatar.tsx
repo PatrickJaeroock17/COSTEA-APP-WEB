@@ -7,9 +7,31 @@ const SIZES = {
   lg: { box: "size-12 text-lg", px: 48 },
 } as const;
 
-/** Avatar del trabajador: ilustración de su cargo si tiene género; si no, sus iniciales en un color fijo. */
-export function EmployeeAvatar({ name, role, gender, size = "md", className }: { name: string; role: string; gender: string | null; size?: keyof typeof SIZES; className?: string }) {
+/** Avatar del trabajador: su foto; si no tiene, la ilustración de su cargo según su género; si no, sus iniciales. */
+export function EmployeeAvatar({
+  name,
+  role,
+  gender,
+  photoUrl,
+  size = "md",
+  className,
+}: {
+  name: string;
+  role: string;
+  gender: string | null;
+  /** Enlace firmado de Supabase Storage: sin optimizar, porque next.config.ts no admite ese dominio. */
+  photoUrl?: string | null;
+  size?: keyof typeof SIZES;
+  className?: string;
+}) {
   const s = SIZES[size];
+  if (photoUrl) {
+    return (
+      <span className={cn("relative shrink-0 overflow-hidden rounded-full bg-brand-50", s.box, className)}>
+        <Image src={photoUrl} alt={`Foto de ${name}`} width={s.px} height={s.px} unoptimized className="size-full object-cover" />
+      </span>
+    );
+  }
   const src = avatarImage(role, gender);
   if (src) {
     return (

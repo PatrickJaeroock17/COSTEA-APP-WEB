@@ -18,6 +18,7 @@ import {
 import { BASIS, CONSOLIDATED, DETAILED, type PayrollFormValues, parsePayroll } from "@/lib/personal";
 import { formatMoney, formatQty } from "@/lib/format";
 import { GENDERS, OTHER_ROLE, ROLE_OPTIONS, roleChoice } from "@/lib/personal-avatar";
+import { PhotoField } from "@/components/app/personal/photo-field";
 import { cn } from "@/lib/utils";
 
 /* ───────────── Trabajador ───────────── */
@@ -90,6 +91,7 @@ export function NewEmployee() {
         <Field label="Documento (opcional)" name="document" error={e.document} hint="Distingue a personas con el mismo nombre.">
           {(p) => <input {...p} name="document" maxLength={40} defaultValue={v.document} placeholder="DNI" />}
         </Field>
+        <PhotoField name={v.name ?? ""} error={e.photo} />
         <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
           <SaveButton>Registrar trabajador</SaveButton>
           <FormAlert error={state.error} />
@@ -99,7 +101,7 @@ export function NewEmployee() {
   );
 }
 
-export function EmployeeForm({ employee }: { employee: { id: number; name: string; role: string; document: string | null; gender: string | null; active: boolean } }) {
+export function EmployeeForm({ employee, photoUrl }: { employee: { id: number; name: string; role: string; document: string | null; gender: string | null; active: boolean }; photoUrl: string | null }) {
   const [state, action] = useActionState<PersonalState, FormData>(updateEmployee, {});
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
@@ -114,6 +116,7 @@ export function EmployeeForm({ employee }: { employee: { id: number; name: strin
       <Field label="Documento (opcional)" name="document" error={e.document}>
         {(p) => <input {...p} name="document" maxLength={40} defaultValue={v.document ?? employee.document ?? ""} />}
       </Field>
+      <PhotoField key={photoUrl ?? "sin-foto"} name={employee.name} currentUrl={photoUrl} error={e.photo} />
       <label className="flex min-h-11 items-center gap-3 text-sm font-bold text-ink sm:col-span-2">
         <input type="checkbox" name="active" defaultChecked={v.active ? v.active === "on" : employee.active} className="size-5 accent-brand-600" />
         Activo (si lo desactivas, ya no aparece al asignar operaciones)

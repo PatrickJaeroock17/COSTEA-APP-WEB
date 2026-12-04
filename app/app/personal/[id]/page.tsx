@@ -8,7 +8,7 @@ import { DeleteEmployee, EmployeeForm, PayrollForm } from "@/components/app/pers
 import { canEdit, getAppContext } from "@/lib/auth";
 import { laborCost } from "@/lib/costing/costing";
 import { payrollInput } from "@/lib/costing/planning";
-import { getPeriodCosts, getRecipeOptions } from "@/lib/data/personal";
+import { getPeriodCosts, getRecipeOptions, photoUrls } from "@/lib/data/personal";
 import { formatMoney } from "@/lib/format";
 import { payrollFormValues } from "@/lib/personal";
 import { createClient } from "@/lib/supabase/server";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: "costea — Trabajador" };
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ mes?: string; nuevo?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ mes?: string; nuevo?: string; foto?: string }> };
 
 export default function TrabajadorPage(props: Props) {
   return (
@@ -34,8 +34,9 @@ async function Detail({ params, searchParams }: Props) {
   const employeeId = Number(id);
   if (!r || !Number.isInteger(employeeId) || employeeId <= 0) notFound();
   const supabase = await createClient();
-  const { data: employee } = await supabase.from("employees").select("id, name, role, document, gender, active").eq("restaurant_id", r.id).eq("id", employeeId).maybeSingle();
+  const { data: employee } = await supabase.from("employees").select("id, name, role, document, gender, active, photo_path").eq("restaurant_id", r.id).eq("id", employeeId).maybeSingle();
   if (!employee) notFound();
+  const photoUrl = employee.photo_path ? ((await photoUrls([employee.photo_path])).get(employee.photo_path) ?? null) : null;
   const [costs, recipes] = await Promise.all([getPeriodCosts(r.id), getRecipeOptions(r.id)]);
   const mine = costs.filter((c) => c.employee_id === employeeId);
   const period = ctx.periods.find((p) => p.id === Number(sp.mes)) ?? ctx.period;
@@ -50,7 +51,7 @@ async function Detail({ params, searchParams }: Props) {
         Personal
       </Link>
       <div className="mt-2 flex items-center gap-3">
-        <EmployeeAvatar name={employee.name} role={employee.role} gender={employee.gender} size="lg" />
+        <EmployeeAvatar name={employee.name} role={employee.role} gender={employee.gender} photoUrl={photoUrl} size="lg" />
         <div className="min-w-0">
           <h1 className="font-brand text-3xl font-extrabold tracking-[-0.02em] text-heading">{employee.name}</h1>
           <p className="text-muted-foreground">
@@ -62,6 +63,11 @@ async function Detail({ params, searchParams }: Props) {
       {sp.nuevo && (
         <p role="status" className="mt-4 rounded-xl bg-success-soft px-4 py-3 text-sm font-semibold text-brand-700">
           Trabajador registrado. Ahora registra su costo de {period?.label ?? "este mes"}.
+        </p>
+      )}
+      {sp.foto === "error" && (
+        <p role="alert" className="mt-4 rounded-xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning-text">
+          No pudimos subir la foto. Puedes intentarlo de nuevo en «Datos del trabajador».
         </p>
       )}
 
@@ -116,7 +122,7 @@ async function Detail({ params, searchParams }: Props) {
             <h2 className="font-brand text-xl font-extrabold text-heading">Datos del trabajador</h2>
           </div>
           <div className="mt-5">
-            <EmployeeForm employee={employee} />
+            <EmployeeForm employee={employee} photoUrl={photoUrl} />
           </div>
           <div className="mt-5 border-t border-line pt-4">
             <DeleteEmployee employeeId={employeeId} months={mine.length} operations={operations} />
