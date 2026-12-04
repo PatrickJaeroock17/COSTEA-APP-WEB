@@ -17,9 +17,64 @@ import {
 } from "@/lib/actions/personal";
 import { BASIS, CONSOLIDATED, DETAILED, type PayrollFormValues, parsePayroll } from "@/lib/personal";
 import { formatMoney, formatQty } from "@/lib/format";
+import { GENDERS, OTHER_ROLE, ROLE_OPTIONS, roleChoice } from "@/lib/personal-avatar";
+import { PhotoField } from "@/components/app/personal/photo-field";
 import { cn } from "@/lib/utils";
 
 /* ───────────── Trabajador ───────────── */
+
+/** Cargo: desplegable con los cargos predeterminados (uno por avatar) y «Otro» para escribir uno propio. */
+function RoleField({ initial, error }: { initial: string; error?: string }) {
+  const [choice, setChoice] = useState(() => roleChoice(initial));
+  const [custom, setCustom] = useState(() => (roleChoice(initial) === OTHER_ROLE ? initial : ""));
+  const other = choice === OTHER_ROLE;
+  return (
+    <>
+      <Field label="Cargo" name="roleChoice" error={other ? undefined : error}>
+        {(p) => (
+          <select {...p} value={choice} onChange={(ev) => setChoice(ev.target.value)}>
+            <option value="" disabled>
+              Elige un cargo
+            </option>
+            {ROLE_OPTIONS.map((o) => (
+              <option key={o.key} value={o.label}>
+                {o.label}
+              </option>
+            ))}
+            <option value={OTHER_ROLE}>Otro (escribir)</option>
+          </select>
+        )}
+      </Field>
+      {other ? (
+        <Field label="Escribe el cargo" name="role" error={error}>
+          {(p) => <input {...p} name="role" required maxLength={180} value={custom} onChange={(ev) => setCustom(ev.target.value)} placeholder="Bartender" autoFocus={!initial} />}
+        </Field>
+      ) : (
+        <input type="hidden" name="role" value={choice} />
+      )}
+    </>
+  );
+}
+
+/** Género: solo Hombre o Mujer; elige la versión del avatar. Sin indicar (trabajadores antiguos) se guarda null. */
+function GenderField({ initial, error }: { initial: string; error?: string }) {
+  return (
+    <Field label="Género" name="gender" error={error} hint="Se usa para el avatar del trabajador.">
+      {(p) => (
+        <select {...p} name="gender" defaultValue={initial}>
+          <option value="" disabled>
+            Elige Hombre o Mujer
+          </option>
+          {GENDERS.map((g) => (
+            <option key={g.value} value={g.value}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
 
 export function NewEmployee() {
   const [state, action] = useActionState<PersonalState, FormData>(createEmployee, {});
@@ -31,12 +86,12 @@ export function NewEmployee() {
         <Field label="Nombre completo" name="name" error={e.name} className="sm:col-span-2">
           {(p) => <input {...p} name="name" required maxLength={180} defaultValue={v.name} autoFocus />}
         </Field>
-        <Field label="Cargo" name="role" error={e.role}>
-          {(p) => <input {...p} name="role" required maxLength={180} defaultValue={v.role} placeholder="Cocinero" />}
-        </Field>
+        <RoleField initial={v.role ?? ""} error={e.role} />
+        <GenderField initial={v.gender ?? ""} error={e.gender} />
         <Field label="Documento (opcional)" name="document" error={e.document} hint="Distingue a personas con el mismo nombre.">
           {(p) => <input {...p} name="document" maxLength={40} defaultValue={v.document} placeholder="DNI" />}
         </Field>
+        <PhotoField name={v.name ?? ""} error={e.photo} />
         <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
           <SaveButton>Registrar trabajador</SaveButton>
           <FormAlert error={state.error} />
@@ -46,7 +101,7 @@ export function NewEmployee() {
   );
 }
 
-export function EmployeeForm({ employee }: { employee: { id: number; name: string; role: string; document: string | null; active: boolean } }) {
+export function EmployeeForm({ employee, photoUrl }: { employee: { id: number; name: string; role: string; document: string | null; gender: string | null; active: boolean }; photoUrl: string | null }) {
   const [state, action] = useActionState<PersonalState, FormData>(updateEmployee, {});
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
@@ -56,12 +111,12 @@ export function EmployeeForm({ employee }: { employee: { id: number; name: strin
       <Field label="Nombre completo" name="name" error={e.name} className="sm:col-span-2">
         {(p) => <input {...p} name="name" maxLength={180} defaultValue={v.name ?? employee.name} />}
       </Field>
-      <Field label="Cargo" name="role" error={e.role}>
-        {(p) => <input {...p} name="role" maxLength={180} defaultValue={v.role ?? employee.role} />}
-      </Field>
+      <RoleField initial={v.role ?? employee.role} error={e.role} />
+      <GenderField initial={v.gender ?? employee.gender ?? ""} error={e.gender} />
       <Field label="Documento (opcional)" name="document" error={e.document}>
         {(p) => <input {...p} name="document" maxLength={40} defaultValue={v.document ?? employee.document ?? ""} />}
       </Field>
+      <PhotoField key={photoUrl ?? "sin-foto"} name={employee.name} currentUrl={photoUrl} error={e.photo} />
       <label className="flex min-h-11 items-center gap-3 text-sm font-bold text-ink sm:col-span-2">
         <input type="checkbox" name="active" defaultChecked={v.active ? v.active === "on" : employee.active} className="size-5 accent-brand-600" />
         Activo (si lo desactivas, ya no aparece al asignar operaciones)

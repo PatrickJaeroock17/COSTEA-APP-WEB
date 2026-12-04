@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AlertTriangle, ChevronRight, Users } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
+import { EmployeeAvatar } from "@/components/app/personal/avatar";
 import { NewEmployee, OperationsEditor } from "@/components/app/personal/forms";
 import { inputClass } from "@/components/auth/fields";
 import { canEdit, getAppContext } from "@/lib/auth";
@@ -120,12 +121,15 @@ function TeamTab({ employees, staffOf, currency }: { employees: Awaited<ReturnTy
           return (
             <li key={e.id}>
               <Link href={`/app/personal/${e.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-surface md:grid-cols-[1fr_150px_170px_24px]">
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate font-bold text-heading">{e.name}</span>
-                    {!e.active && <span className="rounded-full bg-field px-2 py-0.5 text-xs font-bold text-muted-foreground">Inactivo</span>}
+                <span className="flex min-w-0 items-center gap-3">
+                  <EmployeeAvatar name={e.name} role={e.role} gender={e.gender} photoUrl={e.photo_url} />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-bold text-heading">{e.name}</span>
+                      {!e.active && <span className="rounded-full bg-field px-2 py-0.5 text-xs font-bold text-muted-foreground">Inactivo</span>}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">{e.role}</span>
                   </span>
-                  <span className="block text-xs text-muted-foreground">{e.role}</span>
                 </span>
                 <span className="text-right text-sm tabular-nums">
                   {res ? <span className="font-bold">{formatMoney(res.total, currency)}</span> : <span className="font-semibold text-warning-text">Sin costo del mes</span>}

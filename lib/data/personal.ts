@@ -3,8 +3,19 @@ import { createClient } from "@/lib/supabase/server";
 import type { StaffInput } from "@/lib/costing/costing";
 import { type EmployeePeriodCostData, payrollInput } from "@/lib/costing/planning";
 import { fetchAll } from "@/lib/data/materials";
+import { PHOTO_BUCKET, PHOTO_URL_TTL } from "@/lib/employee-photo";
 
-export type EmployeeRow = { id: number; name: string; role: string; document: string | null; active: boolean };
+export type EmployeeRow = {
+  id: number;
+  name: string;
+  role: string;
+  document: string | null;
+  gender: string | null;
+  active: boolean;
+  photo_path: string | null;
+  /** Enlace firmado para mostrar la foto (vence en PHOTO_URL_TTL); null si no tiene foto. */
+  photo_url: string | null;
+};
 export type PeriodCostRow = {
   id: number;
   employee_id: number;
@@ -16,9 +27,20 @@ export type Operation = { employee_id: number; activity: string; minutes: string
 
 export async function getEmployees(restaurantId: string): Promise<EmployeeRow[]> {
   const supabase = await createClient();
-  return fetchAll<EmployeeRow>((a, b) =>
-    supabase.from("employees").select("id, name, role, document, active").eq("restaurant_id", restaurantId).order("role").order("name").range(a, b),
+  const rows = await fetchAll<Omit<EmployeeRow, "photo_url">>((a, b) =>
+    supabase.from("employees").select("id, name, role, document, gender, active, photo_path").eq("restaurant_id", restaurantId).order("role").order("name").range(a, b),
   );
+  const urls = await photoUrls(rows.map((e) => e.photo_path));
+  return rows.map((e) => ({ ...e, photo_url: e.photo_path ? (urls.get(e.photo_path) ?? null) : null }));
+}
+
+/** Enlaces firmados de las fotos del personal (bucket privado), por ruta. Las que fallan quedan fuera: se ve el avatar. */
+export async function photoUrls(paths: (string | null)[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(paths.filter((p): p is string => Boolean(p)))];
+  if (!wanted.length) return new Map();
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(wanted, PHOTO_URL_TTL);
+  return new Map((data ?? []).flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, d.signedUrl] as const] : [])));
 }
 
 /** Costos mensuales guardados del restaurante (todos los meses o uno). */
