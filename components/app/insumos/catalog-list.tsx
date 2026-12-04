@@ -5,6 +5,7 @@ import { useActionState, useDeferredValue, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Check, Loader2, Plus, Search } from "lucide-react";
 import { FormAlert } from "@/components/app/form";
+import { CategoryIcon } from "@/components/app/insumos/category-icon";
 import { addCatalogMaterial, type MaterialState } from "@/lib/actions/materials";
 import { inputClass } from "@/components/auth/fields";
 import { cn } from "@/lib/utils";
@@ -79,9 +80,12 @@ export function CatalogList({ rows, canAdd, blockedReason }: { rows: CatalogRow[
         {shown.slice(0, 200).map((r) => (
           <li key={r.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3", !r.active && "opacity-60")}>
             <span className="w-[72px] shrink-0 font-mono text-xs font-bold text-muted-foreground">{r.code}</span>
-            <span className="min-w-0 flex-1 basis-48">
-              <span className="block font-bold text-heading">{r.name}</span>
-              <span className="block text-xs text-muted-foreground">{r.category}</span>
+            <span className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+              <CategoryIcon category={r.category} />
+              <span className="min-w-0">
+                <span className="block font-bold text-heading">{r.name}</span>
+                <span className="block text-xs text-muted-foreground">{r.category}</span>
+              </span>
             </span>
             <span className="w-32 text-right text-sm tabular-nums text-ink">
               {r.price} <span className="text-muted-foreground">/ {r.unit}</span>

@@ -1,6 +1,38 @@
 // Reglas de insumos sin dependencias de servidor (legacy: forms/material.py, routes/materials.py).
 import { convertQuantity } from "@/lib/costing/units";
 import { decimalText } from "@/lib/costing/decimal";
+import { Beef, Carrot, Citrus, CupSoda, Drumstick, Egg, Fish, Leaf, Milk, Package, Shrimp, Wheat, type LucideIcon } from "lucide-react";
+
+/**
+ * Íconos por palabra clave de la categoría del insumo; gana la primera regla que coincide.
+ * Cubre las 9 categorías del catálogo y variantes escritas a mano (la categoría es texto libre).
+ */
+const CATEGORY_ICONS: { words: string[]; icon: LucideIcon }[] = [
+  { words: ["pescado", "pescados"], icon: Fish },
+  { words: ["marisco", "mariscos", "alga", "algas"], icon: Shrimp },
+  { words: ["carne", "carnes", "res", "cerdo", "embutido", "embutidos"], icon: Beef },
+  { words: ["ave", "aves", "pollo", "pollos"], icon: Drumstick },
+  { words: ["verdura", "verduras", "hortaliza", "hortalizas", "tuberculo", "tuberculos"], icon: Carrot },
+  { words: ["fruta", "frutas", "citrico", "citricos"], icon: Citrus },
+  { words: ["hierba", "hierbas", "especia", "especias"], icon: Leaf },
+  { words: ["lacteo", "lacteos", "leche", "queso", "quesos"], icon: Milk },
+  { words: ["huevo", "huevos"], icon: Egg },
+  { words: ["abarrote", "abarrotes", "grano", "granos", "condimento", "condimentos", "harina", "harinas", "menestra", "menestras"], icon: Wheat },
+  { words: ["bebida", "bebidas", "gaseosa", "gaseosas", "licor", "licores"], icon: CupSoda },
+];
+
+/** Ícono de Lucide según la categoría del insumo (palabras completas, sin mayúsculas ni tildes); `Package` si no coincide. */
+export function materialCategoryIcon(category: string | null | undefined): LucideIcon {
+  const words = new Set(
+    String(category ?? "")
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLocaleLowerCase("es")
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean),
+  );
+  return CATEGORY_ICONS.find((r) => r.words.some((w) => words.has(w)))?.icon ?? Package;
+}
 
 /** legacy: ExactNumberField — hasta 12 enteros y 6 decimales, sin separador de miles; coma o punto. */
 export function parseAmount(raw: unknown, { positive = false } = {}): { value: string } | { error: string } {
