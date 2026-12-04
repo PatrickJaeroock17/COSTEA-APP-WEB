@@ -335,9 +335,8 @@
   [data-slot="chart"] .recharts-surface { width: 100% !important; height: auto !important; }
   [data-slot="chart"] .recharts-tooltip-wrapper,
   [data-slot="chart"] .recharts-tooltip-cursor { display: none !important; }
-  [data-report-charts] [role="progressbar"],
-  [data-report-charts] [role="progressbar"] > div { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  [data-report-charts] { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  [data-report] [role="progressbar"],
+  [data-report] [role="progressbar"] > div { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
 /* Barra de scroll discreta para el menú lateral (sobre fondo oscuro): sin flechas ni pista, pulgar fino y redondeado.
@@ -415,33 +414,18 @@ dialog[open]::backdrop { animation: enter-fade 0.2s ease-out both; }
   .enter-page, .cascade > *, .grow-x, .grow-y { animation: none !important; }
   /* Ancho fijo = A4 horizontal menos 12 mm por lado: Chrome puede maquetar al ancho de una hoja vertical. */
   [data-report] { width: 273mm; max-width: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  /* Orden del papel: resumen, cuadro y merma; luego los gráficos; después la conciliación y al final el detalle.
-     Los dos contenedores se disuelven para poder ordenar sus tarjetas junto con las demás. */
-  [data-report] { display: flex; flex-direction: column; }
-  [data-report] > * { order: 9; flex-shrink: 0; }
-  [data-report] > :is(div:not([data-print]):not([data-report-charts]):not(:has([data-print])), [data-note], [data-print="resumen"]) { order: 0; }
-  [data-report] > [data-print="costos"] { order: 1; }
-  [data-report] > [data-print="merma"] { order: 2; }
-  [data-report] > :is([data-report-charts], div:has(> [data-print="conciliacion"])),
-  [data-report] [data-report-charts] > div:not([data-print]) { display: contents; }
-  [data-report] [data-print="grafico-costo"] { order: 3; }
-  [data-report] [data-print="grafico-margen"] { order: 4; }
-  [data-report] [data-print="grafico-composicion"] { order: 5; }
-  [data-report] [data-report-charts] [data-print="personal"] { order: 6; }
-  [data-report] [data-report-charts] [data-print="real"] { order: 7; }
-  [data-report] [data-print="conciliacion"] { order: 8; }
-  [data-report] :is([data-report-charts] [data-print], [data-print="conciliacion"], [data-print="insumos"]) { margin-top: 4mm !important; flex-shrink: 0; }
-  [data-report] [data-print="insumos"] { order: 9; }
+  /* Orden del papel = orden de las pestañas (Resumen, Platos, Personal y gastos, Ventas y merma).
+     Las pestañas inactivas se muestran al imprimir (report-tabs.tsx); el botón Imprimir oculta lo no elegido. */
+  [data-report] [role="tabpanel"] > [data-print] { margin-top: 4mm !important; }
   [data-report] > [data-note] { padding: 2mm 3mm; font-size: 8pt; margin-top: 2mm; }
   [data-report] [data-slot="card-description"] { font-size: 8.5pt; }
   [data-report] [data-print="resumen"] { margin-top: 3mm; }
   /* Cada tarjeta entera en una página; solo las dos largas pueden continuar. */
   [data-report] [data-slot="card"] { overflow: visible; break-inside: avoid; --card-spacing: 3mm; gap: 2mm; border-radius: 3mm; }
-  [data-report] :is([data-print="origen"], [data-print="distribucion"]) { break-inside: auto; }
+  [data-report] :is([data-print="origen"], [data-print="distribucion"], [data-print="personal"]) { break-inside: auto; }
   [data-report] [data-print]:not([data-slot="card"] [data-print]) { margin-top: 4mm; }
-  [data-report] [data-report-charts] { margin-top: 0; }
   /* Alto máximo del dibujo para que el gráfico quepa con su título en una hoja. */
-  [data-report] [data-report-charts] [data-slot="chart"] .recharts-surface { max-height: 120mm; }
+  [data-report] [data-slot="chart"] .recharts-surface { max-height: 120mm; }
   /* En pantalla ocupan media columna: sin tope, al estirarse salen con letras enormes. */
   [data-report] :is([data-print="grafico-margen"], [data-print="grafico-composicion"]) [data-slot="chart"] { max-width: 150mm; margin-inline: auto; }
   [data-report] [data-slot="card-header"] { break-inside: avoid; break-after: avoid; }
