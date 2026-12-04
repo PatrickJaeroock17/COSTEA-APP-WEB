@@ -6,19 +6,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Secciones imprimibles. `key` coincide con el `data-print` de la página; `main` sale marcada. */
+// En el orden de las pestañas, que es también el orden del papel.
 const SECTIONS = [
-  { key: "resumen", label: "Resumen del mes (cifras principales)", main: true },
-  { key: "costos", label: "Cuadro de costos y precios", main: true },
-  { key: "grafico-costo", label: "Gráfico: costo por porción y precio", main: true },
-  { key: "grafico-margen", label: "Gráfico: margen por plato", main: true },
-  { key: "conciliacion", label: "Conciliación del periodo", main: true },
-  { key: "merma", label: "Merma por mes", main: true },
-  { key: "grafico-composicion", label: "Gráfico: composición de los costos", main: false },
-  { key: "real", label: "Real vs. presupuesto", main: false },
-  { key: "personal", label: "Capacidad del personal", main: false },
-  { key: "insumos", label: "Insumos para producir", main: false },
-  { key: "distribucion", label: "Distribución de CIF y gastos", main: false },
-  { key: "origen", label: "Origen de los costos por plato (largo)", main: false },
+  { key: "resumen", label: "Resumen: cifras principales", main: true },
+  { key: "alertas", label: "Resumen: lo que hay que mirar", main: true },
+  { key: "grafico-composicion", label: "Resumen: en qué se va el dinero", main: true },
+  { key: "grafico-margen", label: "Resumen: margen por plato", main: true },
+  { key: "conciliacion", label: "Resumen: conciliación del periodo", main: false },
+  { key: "grafico-costo", label: "Platos: costo por porción y precio", main: false },
+  { key: "costos", label: "Platos: cuadro de costos y precios", main: true },
+  { key: "origen", label: "Platos: origen de los costos (largo)", main: false },
+  { key: "insumos", label: "Platos: insumos para producir", main: false },
+  { key: "personal", label: "Personal: capacidad del personal", main: false },
+  { key: "distribucion", label: "Gastos: distribución de CIF y gastos", main: false },
+  { key: "real", label: "Ventas: real vs. presupuesto", main: false },
+  { key: "merma", label: "Merma del mes", main: true },
 ];
 
 const DEFAULT = SECTIONS.filter((s) => s.main).map((s) => s.key);
