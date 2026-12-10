@@ -1,9 +1,10 @@
 ﻿import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, Tag } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Tag } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { AbcComparisonCard } from "@/components/app/costos/abc-comparison";
+import { AbcSummary } from "@/components/app/costos/abc-summary";
 import { ActivatePlan, CreatePlanForm } from "@/components/app/costos/forms";
 import { MoreCostingHint, QuickCosts, type QuickDish } from "@/components/app/costos/quick-costs";
 import { PlanStatusBox } from "@/components/app/costos/status";
@@ -11,6 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { canEdit, getAppContext } from "@/lib/auth";
+import { abcSummary } from "@/lib/abc-view";
 import { compareAbc } from "@/lib/costing/abc";
 import { D } from "@/lib/costing/decimal";
 import { evaluatePlan, getDishOptions, getPlans } from "@/lib/data/plan";
@@ -20,6 +22,7 @@ import { formatDate, formatMoney, formatQty } from "@/lib/format";
 import { periodDates } from "@/lib/materials";
 import { PRICING_MODES } from "@/lib/pricing";
 import { igvLabel } from "@/lib/restaurants";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "costea — Costo y precio por plato" };
 
@@ -90,6 +93,9 @@ async function Content({ searchParams }: Props) {
   const { input, result, lines } = await evaluatePlan(r.id, plan, { name: r.name, currency: r.currency });
   const lineOf = new Map(lines.map((l) => [l.id, l]));
   const ok = result.status === "calculable";
+  const abc = compareAbc(input);
+  const summary = abcSummary(abc);
+  const changeOf = new Map(summary.relevant.map((c) => [c.id, Number(c.difference)]));
 
   return (
     <>
@@ -137,6 +143,8 @@ async function Content({ searchParams }: Props) {
         ))}
       </div>
 
+      <AbcSummary summary={summary} incomplete={!abc.unassigned.isZero()} currency={r.currency} />
+
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>Costo por porción y precio</CardTitle>
@@ -161,6 +169,7 @@ async function Content({ searchParams }: Props) {
               const line = lineOf.get(Number(row.id))!;
               const q = row.quantity;
               const overhead = q.isZero() ? null : row.cif.plus(row.expenses).div(q);
+              const change = changeOf.get(String(row.id));
               const mode = PRICING_MODES.find((m) => m.value === line.pricing_mode)?.label;
               return (
                 <TableRow key={String(row.id)}>
@@ -176,6 +185,13 @@ async function Content({ searchParams }: Props) {
                   <TableCell numeric>{overhead ? formatMoney(overhead, r.currency) : <TableEmpty />}</TableCell>
                   <TableCell numeric className="font-bold">
                     {row.complete ? formatMoney(row.complete, r.currency) : <TableEmpty />}
+                    {change !== undefined && (
+                      <span className={cn("flex items-center justify-end gap-0.5 text-xs", change > 0 ? "text-warning-text" : "text-success-text")} title="Cambio por el costeo ABC">
+                        {change > 0 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />}
+                        <span className="sr-only">{change > 0 ? "Con ABC sube" : "Con ABC baja"}</span>
+                        {Math.abs(change).toFixed(2)}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell numeric className="font-bold text-heading">
                     {row.price ? formatMoney(row.price.final, r.currency) : <TableEmpty />}
@@ -202,7 +218,7 @@ async function Content({ searchParams }: Props) {
         </Table>
       </Card>
 
-      <AbcComparisonCard comparison={compareAbc(input)} currency={r.currency} />
+      <AbcComparisonCard comparison={abc} currency={r.currency} />
     </>
   );
 }

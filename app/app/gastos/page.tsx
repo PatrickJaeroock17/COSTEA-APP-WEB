@@ -1,8 +1,9 @@
 ﻿import Link from "next/link";
 import { Suspense } from "react";
-import { Info, Pencil, Receipt, Users } from "lucide-react";
+import { Info, Pencil, Receipt, Split, Users } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
+import { AbcIntro } from "@/components/app/gastos/abc-intro";
 import { NewConcept, ToggleConcept } from "@/components/app/gastos/forms";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -92,6 +93,12 @@ async function Content({ searchParams }: Props) {
         </p>
       )}
 
+      {editable && !concepts.some((c) => c.active && c.basis === "activity") && (
+        <AbcIntro>
+          <NewConcept abc periodId={period.id} periodLabel={period.label} currency={r.currency} products={products.filter((p) => p.active)} allocationLines={allocationLines} activities={activities} />
+        </AbcIntro>
+      )}
+
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Total del mes", value: total, note: "Incluye la parte indirecta del personal." },
@@ -175,8 +182,14 @@ async function Content({ searchParams }: Props) {
                           </TableCell>
                           <TableCell>{c ? BEHAVIOR_LABEL[c.behavior] : "Fijo"}</TableCell>
                           <TableCell>
-                            {BASIS_LABEL[row.basis] ?? row.basis}
-                            {c?.activity && <span className="block text-xs text-muted-foreground">{c.activity}</span>}
+                            {c?.activity ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-2.5 py-1 text-xs font-bold text-brand-600">
+                                <Split className="size-3.5 shrink-0" aria-hidden />
+                                ABC · {c.activity}
+                              </span>
+                            ) : (
+                              (BASIS_LABEL[row.basis] ?? row.basis)
+                            )}
                           </TableCell>
                           <TableCell className="max-w-56 truncate">
                             {c && c.targets.length ? c.targets.map((t) => productName.get(t) ?? `#${t}`).join(", ") : <span className="text-muted-foreground">Todos</span>}
