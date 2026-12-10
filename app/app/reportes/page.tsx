@@ -19,10 +19,12 @@ import {
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { PlanStatusBox } from "@/components/app/costos/status";
+import { MenuEngineering } from "@/components/app/reportes/menu-engineering";
 import { PrintButton } from "@/components/app/reportes/print-button";
 import { AbcChart, BudgetChart, CapacityChart, CostCompositionChart, CostPerPortionChart, MarginChart } from "@/components/app/reportes/report-charts";
 import { ReportTabs } from "@/components/app/reportes/report-tabs";
 import { WasteCard, WasteReport, monthLabel } from "@/components/app/reportes/waste-report";
+import { menuEngineering } from "@/lib/menu-engineering";
 import { buildReportCharts } from "@/lib/report-charts";
 import { type ReportAlert, type ReportTab, monthKey, reportAlerts } from "@/lib/report-summary";
 import { buttonVariants } from "@/components/ui/button";
@@ -41,6 +43,7 @@ import { formatDate, formatMoney, formatQty } from "@/lib/format";
 import { limaToday } from "@/lib/materials";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { dishImage } from "@/lib/dish-images";
 import { igvLabel } from "@/lib/restaurants";
 
 export const metadata = { title: "costea — Reportes" };
@@ -175,11 +178,15 @@ async function Content({ searchParams }: Props) {
 
   // Real vs presupuesto: último presupuesto publicado del plan frente a las ventas registradas del mes.
   const supabase = await createClient();
-  const [{ data: lastBudget }, actual, wasteMonths] = await Promise.all([
+  const [{ data: lastBudget }, actual, wasteMonths, { data: products }] = await Promise.all([
     supabase.from("budgets").select("id").eq("plan_id", plan.id).order("number", { ascending: false }).limit(1).maybeSingle(),
     getMonthlyResults(r.id, period, r.igvRate),
     getWasteReport(r.id),
+    // Solo para ubicar la foto de cada plato, igual que en Platos y recetas.
+    supabase.from("products").select("id, name, source_key").eq("restaurant_id", r.id).in("id", evaluation.lines.map((l) => l.product_id)),
   ]);
+  const productOf = new Map((products ?? []).map((p) => [p.id, p]));
+  const dishImages = Object.fromEntries(evaluation.lines.map((l) => [String(l.id), dishImage(productOf.get(l.product_id) ?? { name: l.productName })]));
   const budget = lastBudget ? await getBudget(r.id, lastBudget.id) : null;
   const snap: BudgetSnapshot | null = budget?.snapshot ?? null;
   const charts = buildReportCharts(result, actual, snap, budget?.number ?? null, cur);
@@ -302,6 +309,12 @@ async function Content({ searchParams }: Props) {
   const extra = "hidden group-has-[:checked]/costos:table-cell print:table-cell";
   const platos = (
     <>
+      <Section print="menu" title="Ingeniería de menú" text="Qué platos se venden, cuáles dejan más y qué hacer con cada uno.">
+        <CardContent className="min-w-0">
+          <MenuEngineering key={plan.id} data={menuEngineering(result.rows)} images={dishImages} currency={cur} />
+        </CardContent>
+      </Section>
+
       <Section
         print="grafico-costo"
         title="Costo por porción y precio neto"

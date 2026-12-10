@@ -422,7 +422,7 @@ dialog[open]::backdrop { animation: enter-fade 0.2s ease-out both; }
   [data-report] [data-print="resumen"] { margin-top: 3mm; }
   /* Cada tarjeta entera en una página; solo las dos largas pueden continuar. */
   [data-report] [data-slot="card"] { overflow: visible; break-inside: avoid; --card-spacing: 3mm; gap: 2mm; border-radius: 3mm; }
-  [data-report] :is([data-print="origen"], [data-print="distribucion"], [data-print="personal"]) { break-inside: auto; }
+  [data-report] :is([data-print="origen"], [data-print="distribucion"], [data-print="personal"], [data-print="menu"]) { break-inside: auto; }
   [data-report] [data-print]:not([data-slot="card"] [data-print]) { margin-top: 4mm; }
   /* Alto máximo del dibujo para que el gráfico quepa con su título en una hoja. */
   [data-report] [data-slot="chart"] .recharts-surface { max-height: 120mm; }
@@ -437,6 +437,9 @@ dialog[open]::backdrop { animation: enter-fade 0.2s ease-out both; }
   [data-report] [data-print="costos"] [data-slot="table"] { font-size: 8pt; }
   [data-report] [data-print="costos"] :is([data-slot="table-head"], [data-slot="table-cell"]) { padding: 1.5px 3px; }
   [data-report] [data-print="costos"] [data-slot="table-cell"] { white-space: nowrap; }
+  /* Ingeniería de menú: la matriz con su título en una hoja; la tabla puede continuar en la siguiente. */
+  [data-report] [data-print="menu"] .recharts-surface { max-height: 95mm; }
+  [data-report] [data-print="menu"] [data-slot="table"] { font-size: 8pt; }
   [data-report] [data-print="personal"] ul { grid-template-columns: 1fr 1fr; gap: 1.5mm 8mm; }
   [data-report] [data-print="personal"] ul li > * { margin-top: 0.5mm; }
   [data-report] [data-capacity-idle] { padding: 2mm 3mm; }
