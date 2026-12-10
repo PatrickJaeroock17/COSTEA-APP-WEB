@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareAbc } from "../abc";
+import { abcReasons, compareAbc } from "../abc";
 import { listActivities, normalizeActivity } from "../activities";
 import { type PlanInput, calculatePlan } from "../costing";
 import { eq, mapText, scenario } from "./helpers";
@@ -89,5 +89,34 @@ describe("comparación Tradicional vs ABC", () => {
     const data = twoDishes();
     compareAbc(data);
     expect(data.concepts[0].basis).toBe("activity");
+  });
+});
+
+describe("por qué cambia un plato", () => {
+  it("desglosa cada gasto por actividad y suma la diferencia del plato", () => {
+    const comparison = compareAbc(twoDishes());
+    const [gas, ...others] = abcReasons(comparison, 1);
+    expect(others).toEqual([]);
+    expect(gas.name).toBe("Gas");
+    eq(gas.minutes, "3");
+    eq(gas.share, "0.75");
+    eq(gas.traditional, "4");
+    eq(gas.abc, "6");
+    eq(gas.difference, comparison.rows[0].difference!);
+  });
+
+  it("un plato que no usa la actividad deja de cargar ese gasto", () => {
+    const data = twoDishes();
+    data.concepts[0].activity = "Lavado";
+    const [gas] = abcReasons(compareAbc(data), 2);
+    eq(gas.minutes, "0");
+    eq(gas.abc, "0");
+    eq(gas.difference, "-4");
+  });
+
+  it("omite los gastos que no son del plato", () => {
+    const data = twoDishes();
+    data.concepts[0].targets = [2];
+    expect(abcReasons(compareAbc(data), 1)).toEqual([]);
   });
 });

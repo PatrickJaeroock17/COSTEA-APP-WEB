@@ -29,7 +29,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getAppContext } from "@/lib/auth";
-import { abcDifferences } from "@/lib/abc-view";
+import { abcDifferences, abcSummary } from "@/lib/abc-view";
 import { compareAbc } from "@/lib/costing/abc";
 import { D, type Dec } from "@/lib/costing/decimal";
 import { type BudgetSnapshot, getBudget } from "@/lib/data/budgets";
@@ -186,7 +186,12 @@ async function Content({ searchParams }: Props) {
 
   const month = monthKey(period);
   const monthWaste = wasteMonths.find((m) => m.month === month);
-  const alerts = reportAlerts(result, cur, monthWaste ? { label: monthLabel(month), value: monthWaste.value, pending: monthWaste.pending } : null);
+  const alerts = reportAlerts(
+    result,
+    cur,
+    monthWaste ? { label: monthLabel(month), value: monthWaste.value, pending: monthWaste.pending } : null,
+    abcSummary(abc).relevant,
+  );
   const tabHref = (tab: ReportTab) => {
     const q = new URLSearchParams();
     if (chosen) q.set("plan", String(chosen.id));

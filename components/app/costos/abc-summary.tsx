@@ -1,4 +1,5 @@
 import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Split } from "lucide-react";
+import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ABC_CAMBIO_RELEVANTE, type abcSummary } from "@/lib/abc-view";
@@ -40,7 +41,9 @@ export function AbcSummary({ summary, incomplete, currency }: { summary: ReturnT
                     <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg", up ? "bg-warning-soft text-warning-text" : "bg-success-soft text-success-text")}>
                       <Arrow className="size-4" aria-hidden />
                     </span>
+                    <Link href={`/app/costos/${c.id}#por-que`} className="hover:underline">
                     {c.name}
+                  </Link>
                   </span>
                   <span className={cn("ml-auto text-sm font-bold tabular-nums", up ? "text-warning-text" : "text-success-text")}>
                     cuesta {formatMoney(String(Math.abs(Number(c.difference))), currency)} {up ? "más" : "menos"}

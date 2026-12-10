@@ -71,3 +71,23 @@ describe("alertas del Resumen (caso GUIA_RAPIDA)", () => {
     expect(unpriced.text).toContain("A, B, C y 2 más");
   });
 });
+
+describe("aviso del costeo ABC", () => {
+  const dish = (name: string, difference: string) => ({ id: name, name, traditional: "10", abc: "10", difference, percent: null });
+
+  it("nombra los platos que cambian y lleva a Platos", () => {
+    const result = calculatePlan(scenario());
+    result.totals.idle = new D(0);
+    const alerts = reportAlerts(result, "PEN", null, [dish("Ceviche", "2.71"), dish("Chaufa", "-1")]);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ tone: "info", tab: "platos", title: "Con ABC cambia el costo de 2 platos" });
+    expect(alerts[0].text).toContain("Ceviche (+");
+    expect(alerts[0].text).toContain("Chaufa (");
+  });
+
+  it("sin cambios relevantes no avisa", () => {
+    const result = calculatePlan(scenario());
+    result.totals.idle = new D(0);
+    expect(reportAlerts(result, "PEN", null, [])[0].tone).toBe("ok");
+  });
+});
