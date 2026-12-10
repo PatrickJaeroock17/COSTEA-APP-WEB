@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, Split } from "lucide-react";
 import { Dialog } from "@/components/app/dialog";
 import { Field, FormAlert, SaveButton } from "@/components/app/form";
 import { buttonVariants } from "@/components/ui/button";
@@ -184,11 +184,18 @@ export function ConceptForm({
   );
 }
 
-export function NewConcept(props: { periodId: number; periodLabel: string; currency: string; products: { id: number; name: string }[]; kind?: string; allocationLines?: { id: number; label: string }[]; activities: string[] }) {
+export function NewConcept(props: { periodId: number; periodLabel: string; currency: string; products: { id: number; name: string }[]; kind?: string; allocationLines?: { id: number; label: string }[]; activities: string[]; abc?: boolean }) {
   const [error, setError] = useState<string | undefined>();
+  const { abc, ...form } = props;
   return (
-    <Dialog label="Nuevo gasto" icon={Plus} title={`Nuevo gasto de ${props.periodLabel}`} text="Importe presupuestado del mes, sin IGV." open={error}>
-      <ConceptForm {...props} initial={{ ...EMPTY, kind: props.kind ?? "cif" }} onState={(s) => setError(s.error)} />
+    <Dialog
+      label={abc ? "Probar con un gasto" : "Nuevo gasto"}
+      icon={abc ? Split : Plus}
+      title={abc ? "Nuevo gasto por actividad" : `Nuevo gasto de ${props.periodLabel}`}
+      text={abc ? `Por ejemplo, el gas de ${props.periodLabel}: elige la actividad que lo consume.` : "Importe presupuestado del mes, sin IGV."}
+      open={error}
+    >
+      <ConceptForm {...form} initial={{ ...EMPTY, kind: props.kind ?? "cif", basis: abc ? "activity" : EMPTY.basis }} onState={(s) => setError(s.error)} />
     </Dialog>
   );
 }

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export function AbcComparisonCard({ comparison, currency }: { comparison: AbcComparison; currency: string }) {
   if (!comparison.applies) return null;
   return (
-    <Card className="mt-6 min-w-0">
+    <Card id="abc" className="mt-6 min-w-0 scroll-mt-24">
       <CardHeader>
         <CardTitle>Tradicional vs ABC</CardTitle>
         <CardDescription>
