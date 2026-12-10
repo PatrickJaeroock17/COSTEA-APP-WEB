@@ -217,7 +217,10 @@ export async function evaluatePlan(restaurantId: string, plan: PlanRow, restaura
     concepts: concepts
       .filter((c) => c.active)
       .sort((a, b) => a.id - b.id)
-      .map((c) => ({ id: `concept-${c.id}`, name: c.name, kind: c.kind, amount: c.amount, basis: c.basis, targets: c.targets, justification: c.justification, behavior: c.behavior })),
+      .map((c) => ({ id: `concept-${c.id}`, name: c.name, kind: c.kind, amount: c.amount, basis: c.basis, targets: c.targets, justification: c.justification, behavior: c.behavior,
+        // Solo en los gastos ABC: una clave nueva en todos cambiaría la huella de los planes ya revisados.
+        ...(c.basis === "activity" ? { activity: c.activity ?? "" } : {}),
+      })),
     lines,
     issues,
     meta: {
