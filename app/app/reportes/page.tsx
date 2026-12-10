@@ -20,7 +20,7 @@ import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { PlanStatusBox } from "@/components/app/costos/status";
 import { PrintButton } from "@/components/app/reportes/print-button";
-import { BudgetChart, CapacityChart, CostCompositionChart, CostPerPortionChart, MarginChart } from "@/components/app/reportes/report-charts";
+import { AbcChart, BudgetChart, CapacityChart, CostCompositionChart, CostPerPortionChart, MarginChart } from "@/components/app/reportes/report-charts";
 import { ReportTabs } from "@/components/app/reportes/report-tabs";
 import { WasteCard, WasteReport, monthLabel } from "@/components/app/reportes/waste-report";
 import { buildReportCharts } from "@/lib/report-charts";
@@ -29,6 +29,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getAppContext } from "@/lib/auth";
+import { abcDifferences } from "@/lib/abc-view";
+import { compareAbc } from "@/lib/costing/abc";
 import { D, type Dec } from "@/lib/costing/decimal";
 import { type BudgetSnapshot, getBudget } from "@/lib/data/budgets";
 import { evaluatePlan, getMonthPlanEvaluation, getPlans } from "@/lib/data/plan";
@@ -166,6 +168,7 @@ async function Content({ searchParams }: Props) {
   }
   const { plan, result, fingerprint } = evaluation;
   const t = result.totals;
+  const abc = compareAbc(evaluation.input);
   const fresh = plan.calculation_hash === fingerprint;
   const ok = result.status === "calculable";
   const rowName = new Map(result.rows.map((x) => [String(x.id), x.name]));
@@ -312,6 +315,17 @@ async function Content({ searchParams }: Props) {
           )}
         </CardContent>
       </Section>
+
+      {abc.applies && (
+        <Section print="abc" title="Platos que más cambian con ABC" text="Diferencia del costo total por porción entre repartir por actividad y hacerlo por unidades equivalentes.">
+          <CardContent className="min-w-0 space-y-3">
+            {!abc.unassigned.isZero() && (
+              <p className="text-sm font-semibold text-warning-text">{formatMoney(abc.unassigned, cur)} por actividad no llega a ningún plato: la comparación está incompleta.</p>
+            )}
+            <AbcChart data={abcDifferences(abc)} currency={cur} />
+          </CardContent>
+        </Section>
+      )}
 
       <Card className="group/costos mt-6 min-w-0" data-print="costos">
         <CardHeader>
@@ -508,6 +522,7 @@ async function Content({ searchParams }: Props) {
               note={
                 <>
                   {BASIS_LABEL[c.basis] ?? c.basis}
+                  {"activity" in c && c.activity ? ` · ${c.activity}` : ""}
                   {!c.unassigned.isZero() && <span className="font-bold text-warning-text"> · sin asignar {formatMoney(c.unassigned, cur)}</span>}
                 </>
               }

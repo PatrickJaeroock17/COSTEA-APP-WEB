@@ -328,6 +328,7 @@ export function OperationsEditor({
   names,
   flags,
   hasLines,
+  activities,
 }: {
   recipeId: number;
   operations: { employee_id: number; activity: string; minutes: string }[];
@@ -335,6 +336,8 @@ export function OperationsEditor({
   names: Record<number, string>;
   flags: { noMaterials: boolean; noLabor: boolean };
   hasLines: boolean;
+  /** Actividades ya escritas, para no repetirlas con otro nombre. */
+  activities: string[];
 }) {
   const [state, action] = useActionState<PersonalState, FormData>(addOperation, {});
   const [flagState, flagAction] = useActionState<PersonalState, FormData>(setRecipeWork, {});
@@ -376,7 +379,16 @@ export function OperationsEditor({
           )}
         </Field>
         <Field label="Actividad" name="activity" error={e.activity}>
-          {(p) => <input {...p} name="activity" maxLength={180} defaultValue={v.activity} placeholder="Preparación del plato" />}
+          {(p) => (
+            <>
+              <input {...p} name="activity" list="actividades-usadas" maxLength={180} defaultValue={v.activity} placeholder="Preparación del plato" />
+              <datalist id="actividades-usadas">
+                {activities.map((a) => (
+                  <option key={a} value={a} />
+                ))}
+              </datalist>
+            </>
+          )}
         </Field>
         <Field label="Minutos por lote" name="minutes" error={e.minutes}>
           {(p) => <input {...p} name="minutes" inputMode="decimal" defaultValue={v.minutes} placeholder="10" />}

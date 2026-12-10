@@ -11,7 +11,7 @@ import { canEdit, getAppContext } from "@/lib/auth";
 import { laborCost } from "@/lib/costing/costing";
 import { D } from "@/lib/costing/decimal";
 import { overheadTables } from "@/lib/costing/reports";
-import { getConcepts, getProductChoices } from "@/lib/data/expenses";
+import { getActivities, getConcepts, getProductChoices } from "@/lib/data/expenses";
 import { getEmployees, getPeriodCosts, staffInputs } from "@/lib/data/personal";
 import { getAllocationLines } from "@/lib/data/plan";
 import { BASES, BEHAVIORS, KINDS, conceptIcon } from "@/lib/expenses";
@@ -45,12 +45,13 @@ async function Content({ searchParams }: Props) {
     return <EmptyState title="Agrega un mes de trabajo" text="Los gastos se presupuestan por mes. Créalo en Configuración." />;
   }
   const editable = canEdit(r.role);
-  const [concepts, products, employees, costs, allocationLines] = await Promise.all([
+  const [concepts, products, employees, costs, allocationLines, activities] = await Promise.all([
     getConcepts(r.id, period.id),
     getProductChoices(r.id),
     getEmployees(r.id),
     getPeriodCosts(r.id, period.id),
     getAllocationLines(r.id, period.id),
+    getActivities(r.id),
   ]);
 
   // La parte indirecta de la planilla se suma a cada grupo una sola vez (legacy: salary-{id}-{kind}).
@@ -82,7 +83,7 @@ async function Content({ searchParams }: Props) {
           </>
         }
       >
-        {editable && <NewConcept periodId={period.id} periodLabel={period.label} currency={r.currency} products={products.filter((p) => p.active)} allocationLines={allocationLines} />}
+        {editable && <NewConcept periodId={period.id} periodLabel={period.label} currency={r.currency} products={products.filter((p) => p.active)} allocationLines={allocationLines} activities={activities} />}
       </PageHeader>
 
       {sp.guardado && (
@@ -173,7 +174,10 @@ async function Content({ searchParams }: Props) {
                             </div>
                           </TableCell>
                           <TableCell>{c ? BEHAVIOR_LABEL[c.behavior] : "Fijo"}</TableCell>
-                          <TableCell>{BASIS_LABEL[row.basis] ?? row.basis}</TableCell>
+                          <TableCell>
+                            {BASIS_LABEL[row.basis] ?? row.basis}
+                            {c?.activity && <span className="block text-xs text-muted-foreground">{c.activity}</span>}
+                          </TableCell>
                           <TableCell className="max-w-56 truncate">
                             {c && c.targets.length ? c.targets.map((t) => productName.get(t) ?? `#${t}`).join(", ") : <span className="text-muted-foreground">Todos</span>}
                           </TableCell>

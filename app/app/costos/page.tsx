@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ChevronRight, Tag } from "lucide-react";
 import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
+import { AbcComparisonCard } from "@/components/app/costos/abc-comparison";
 import { ActivatePlan, CreatePlanForm } from "@/components/app/costos/forms";
 import { MoreCostingHint, QuickCosts, type QuickDish } from "@/components/app/costos/quick-costs";
 import { PlanStatusBox } from "@/components/app/costos/status";
@@ -10,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { canEdit, getAppContext } from "@/lib/auth";
+import { compareAbc } from "@/lib/costing/abc";
 import { D } from "@/lib/costing/decimal";
 import { evaluatePlan, getDishOptions, getPlans } from "@/lib/data/plan";
 import { getProductSummaries } from "@/lib/data/products";
@@ -85,7 +87,7 @@ async function Content({ searchParams }: Props) {
     );
   }
 
-  const { result, lines } = await evaluatePlan(r.id, plan, { name: r.name, currency: r.currency });
+  const { input, result, lines } = await evaluatePlan(r.id, plan, { name: r.name, currency: r.currency });
   const lineOf = new Map(lines.map((l) => [l.id, l]));
   const ok = result.status === "calculable";
 
@@ -199,6 +201,8 @@ async function Content({ searchParams }: Props) {
           </TableFooter>
         </Table>
       </Card>
+
+      <AbcComparisonCard comparison={compareAbc(input)} currency={r.currency} />
     </>
   );
 }
