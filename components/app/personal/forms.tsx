@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Loader2, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, Loader2, Plus, Trash2, UserPlus } from "lucide-react";
 import { Dialog } from "@/components/app/dialog";
 import { Field, FormAlert, SaveButton } from "@/components/app/form";
 import {
@@ -15,6 +15,7 @@ import {
   setRecipeWork,
   updateEmployee,
 } from "@/lib/actions/personal";
+import { normalizeActivity } from "@/lib/costing/activities";
 import { BASIS, CONSOLIDATED, DETAILED, type PayrollFormValues, parsePayroll } from "@/lib/personal";
 import { formatMoney, formatQty } from "@/lib/format";
 import { GENDERS, OTHER_ROLE, ROLE_OPTIONS, roleChoice } from "@/lib/personal-avatar";
@@ -321,6 +322,41 @@ function Remove({ recipeId, position }: { recipeId: number; position: number }) 
   );
 }
 
+/** Actividad: se elige con un toque entre las ya usadas o se escribe una nueva. */
+function ActivityField({ initial, activities, error }: { initial: string; activities: string[]; error?: string }) {
+  const [value, setValue] = useState(initial);
+  const current = normalizeActivity(value);
+  return (
+    <div className="sm:col-span-3">
+      <Field label="Actividad" name="activity" error={error}>
+        {(p) => <input {...p} name="activity" maxLength={180} value={value} onChange={(ev) => setValue(ev.target.value)} placeholder="Preparación del plato" />}
+      </Field>
+      {activities.length > 0 && (
+        <div role="group" aria-label="Actividades ya usadas" className="mt-2 flex flex-wrap gap-2">
+          {activities.map((a) => {
+            const selected = normalizeActivity(a) === current;
+            return (
+              <button
+                key={a}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setValue(a)}
+                className={cn(
+                  "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-bold",
+                  selected ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink-soft hover:border-brand-600",
+                )}
+              >
+                {selected && <Check className="size-4" aria-hidden />}
+                {a}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function OperationsEditor({
   recipeId,
   operations,
@@ -364,8 +400,9 @@ export function OperationsEditor({
         <p className="text-sm text-muted-foreground">Sin operaciones. Agrega quién prepara el plato y cuántos minutos le toma el lote completo.</p>
       )}
 
-      <form action={action} className="grid gap-4 rounded-2xl bg-surface p-4 sm:grid-cols-[1fr_1fr_140px_auto] sm:items-end" noValidate key={state.message}>
+      <form action={action} className="grid gap-4 rounded-2xl bg-surface p-4 sm:grid-cols-[1fr_140px_auto] sm:items-end" noValidate key={state.message}>
         <input type="hidden" name="recipeId" value={recipeId} />
+        <ActivityField initial={v.activity ?? ""} activities={activities} error={e.activity} />
         <Field label="Trabajador" name="employeeId" error={e.employeeId}>
           {(p) => (
             <select {...p} name="employeeId" defaultValue={v.employeeId ?? ""}>
@@ -378,18 +415,6 @@ export function OperationsEditor({
             </select>
           )}
         </Field>
-        <Field label="Actividad" name="activity" error={e.activity}>
-          {(p) => (
-            <>
-              <input {...p} name="activity" list="actividades-usadas" maxLength={180} defaultValue={v.activity} placeholder="Preparación del plato" />
-              <datalist id="actividades-usadas">
-                {activities.map((a) => (
-                  <option key={a} value={a} />
-                ))}
-              </datalist>
-            </>
-          )}
-        </Field>
         <Field label="Minutos por lote" name="minutes" error={e.minutes}>
           {(p) => <input {...p} name="minutes" inputMode="decimal" defaultValue={v.minutes} placeholder="10" />}
         </Field>
@@ -398,7 +423,7 @@ export function OperationsEditor({
           Agregar
         </SaveButton>
         {state.error && (
-          <div className="sm:col-span-4">
+          <div className="sm:col-span-3">
             <FormAlert error={state.error} />
           </div>
         )}
