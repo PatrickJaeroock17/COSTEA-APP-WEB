@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2, Plus } from "lucide-react";
@@ -7,6 +8,7 @@ import { Dialog } from "@/components/app/dialog";
 import { Field, FormAlert, SaveButton } from "@/components/app/form";
 import { buttonVariants } from "@/components/ui/button";
 import { type ExpenseState, saveConcept, setConceptActive } from "@/lib/actions/expenses";
+import { normalizeActivity } from "@/lib/costing/activities";
 import { BASES, BEHAVIORS, KINDS } from "@/lib/expenses";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +20,13 @@ export type ConceptInitial = {
   amount: string;
   behavior: string;
   basis: string;
+  activity: string;
   justification: string;
   targets: number[];
   active: boolean;
 };
 
-const EMPTY: ConceptInitial = { name: "", referenceKey: "", kind: "cif", amount: "", behavior: "fixed", basis: "equivalent", justification: "", targets: [], active: true };
+const EMPTY: ConceptInitial = { name: "", referenceKey: "", kind: "cif", amount: "", behavior: "fixed", basis: "equivalent", activity: "", justification: "", targets: [], active: true };
 
 /** Formulario de gasto (legacy: ConceptForm). Sin destinatarios = se reparte entre todos los platos del plan. */
 export function ConceptForm({
@@ -34,6 +37,7 @@ export function ConceptForm({
   initial = EMPTY,
   onState,
   allocationLines = [],
+  activities,
 }: {
   periodId: number;
   periodLabel: string;
@@ -43,6 +47,8 @@ export function ConceptForm({
   onState?: (s: ExpenseState) => void;
   /** Platos de los planes del mes, para completar su reparto (legacy: allocation_line_id). */
   allocationLines?: { id: number; label: string }[];
+  /** Actividades escritas en las recetas, para la base ABC. */
+  activities: string[];
 }) {
   const [state, action] = useActionState<ExpenseState, FormData>(async (prev, fd) => {
     const next = await saveConcept(prev, fd);
@@ -53,6 +59,10 @@ export function ConceptForm({
   const e = state.fieldErrors ?? {};
   const str = (k: keyof ConceptInitial) => (typeof v[k] === "string" ? (v[k] as string) : String(initial[k] ?? ""));
   const [basis, setBasis] = useState(str("basis"));
+  // La actividad guardada se conserva aunque ya no esté en ninguna receta.
+  const saved = str("activity");
+  const match = activities.find((a) => normalizeActivity(a) === normalizeActivity(saved));
+  const activityOptions = saved && !match ? [...activities, saved] : activities;
   const chosen = new Set((Array.isArray(v.targets) ? v.targets.map(Number) : initial.targets) ?? []);
   const select = (name: string, label: string, options: readonly { value: string; label: string }[], hint?: string, onChange?: (x: string) => void) => (
     <Field label={label} name={name} error={e[name]} hint={hint}>
@@ -81,6 +91,31 @@ export function ConceptForm({
       </Field>
       {select("behavior", "Tipo de gasto", BEHAVIORS, "Los fijos entran al punto de equilibrio de Ventas.")}
       {select("basis", "Base de distribución", BASES, BASES.find((b) => b.value === basis)?.hint, setBasis)}
+      {basis === "activity" && (
+        <div className="sm:col-span-2">
+          <Field label="Actividad que genera el gasto" name="activity" error={e.activity} hint="Los platos sin esta actividad en su receta no reciben nada de este gasto.">
+            {(p) => (
+              <select {...p} name="activity" defaultValue={match ?? saved}>
+                <option value="">Elige la actividad</option>
+                {activityOptions.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {!activityOptions.length && (
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Aún no hay actividades. Agrégalas en{" "}
+              <Link href="/app/personal?tab=platos" className="font-bold text-brand-600 underline">
+                las operaciones de cada plato
+              </Link>
+              .
+            </p>
+          )}
+        </div>
+      )}
       <Field label="Comprobante o referencia (opcional)" name="referenceKey" error={e.referenceKey} hint="Evita registrar dos veces el mismo recibo.">
         {(p) => <input {...p} name="referenceKey" maxLength={180} defaultValue={str("referenceKey")} placeholder="Recibo Luz del Sur 0012345" />}
       </Field>
@@ -149,7 +184,7 @@ export function ConceptForm({
   );
 }
 
-export function NewConcept(props: { periodId: number; periodLabel: string; currency: string; products: { id: number; name: string }[]; kind?: string; allocationLines?: { id: number; label: string }[] }) {
+export function NewConcept(props: { periodId: number; periodLabel: string; currency: string; products: { id: number; name: string }[]; kind?: string; allocationLines?: { id: number; label: string }[]; activities: string[] }) {
   const [error, setError] = useState<string | undefined>();
   return (
     <Dialog label="Nuevo gasto" icon={Plus} title={`Nuevo gasto de ${props.periodLabel}`} text="Importe presupuestado del mes, sin IGV." open={error}>

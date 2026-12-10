@@ -14,6 +14,7 @@ const SECTIONS = [
   { key: "grafico-margen", label: "Resumen: margen por plato", main: true },
   { key: "conciliacion", label: "Resumen: conciliación del periodo", main: false },
   { key: "grafico-costo", label: "Platos: costo por porción y precio", main: false },
+  { key: "abc", label: "Platos: tradicional vs ABC", main: false },
   { key: "costos", label: "Platos: cuadro de costos y precios", main: true },
   { key: "origen", label: "Platos: origen de los costos (largo)", main: false },
   { key: "insumos", label: "Platos: insumos para producir", main: false },

@@ -1,7 +1,7 @@
 // Gastos del mes (legacy: forms/planning.py ConceptForm y routes/planning.py concept_edit).
 import { Bike, Droplet, Flame, Megaphone, Store, Tag, Zap, type LucideIcon } from "lucide-react";
 import { parseAmount } from "@/lib/materials";
-import type { AllocationBasis, ConceptKind } from "@/lib/costing/costing";
+import type { ConceptBasis, ConceptKind } from "@/lib/costing/costing";
 
 export const KINDS: { value: ConceptKind; label: string; short: string }[] = [
   { value: "cif", label: "Costo indirecto de fabricación (CIF)", short: "CIF" },
@@ -11,10 +11,11 @@ export const KINDS: { value: ConceptKind; label: string; short: string }[] = [
   { value: "other", label: "Otros gastos operativos", short: "Otros" },
 ];
 
-export const BASES: { value: AllocationBasis; label: string; hint: string }[] = [
+export const BASES: { value: ConceptBasis; label: string; hint: string }[] = [
   { value: "equivalent", label: "Unidades equivalentes", hint: "Porciones del plan × factor de equivalencia." },
   { value: "mod", label: "Minutos de mano de obra directa", hint: "Según los minutos que cada plato usa de MOD." },
   { value: "sales", label: "Ventas de referencia sin IGV", hint: "Según la venta de referencia de cada plato." },
+  { value: "activity", label: "Por actividad (ABC)", hint: "Según los minutos que cada plato dedica a una actividad de su receta." },
 ];
 
 export const BEHAVIORS = [
@@ -54,7 +55,9 @@ export interface ConceptValues {
   kind: ConceptKind;
   amount: string;
   behavior: "fixed" | "variable";
-  basis: AllocationBasis;
+  basis: ConceptBasis;
+  /** Solo con base "activity"; en las demás va en null. */
+  activity: string | null;
   justification: string;
   targets: number[];
   active: boolean;
@@ -66,13 +69,16 @@ export function parseConcept(input: Record<string, unknown> & { targets?: unknow
   const reference = String(input.referenceKey ?? "").trim();
   const justification = String(input.justification ?? "").trim();
   const kind = String(input.kind ?? "") as ConceptKind;
-  const basis = String(input.basis ?? "") as AllocationBasis;
+  const basis = String(input.basis ?? "") as ConceptBasis;
+  const activity = String(input.activity ?? "").trim().replace(/\s+/g, " ");
   const behavior = String(input.behavior ?? "") as ConceptValues["behavior"];
   if (!name) errors.name = "Escribe el concepto.";
   else if (name.length > 180) errors.name = "Usa hasta 180 caracteres.";
   if (reference.length > 180) errors.referenceKey = "Usa hasta 180 caracteres.";
   if (!KINDS.some((k) => k.value === kind)) errors.kind = "Elige la clasificación.";
   if (!BASES.some((b) => b.value === basis)) errors.basis = "Elige la base de distribución.";
+  if (basis === "activity" && !activity) errors.activity = "Elige la actividad que genera este gasto.";
+  else if (basis === "activity" && activity.length > 180) errors.activity = "Usa hasta 180 caracteres.";
   if (!BEHAVIORS.some((b) => b.value === behavior)) errors.behavior = "Elige si es fijo o variable.";
   if (!justification) errors.justification = "Explica el origen del importe y por qué esa base.";
   else if (justification.length > 500) errors.justification = "Usa hasta 500 caracteres.";
@@ -90,6 +96,7 @@ export function parseConcept(input: Record<string, unknown> & { targets?: unknow
       amount: (amount as { value: string }).value,
       behavior,
       basis,
+      activity: basis === "activity" ? activity : null,
       justification,
       targets,
       active: input.active === true || input.active === "on",

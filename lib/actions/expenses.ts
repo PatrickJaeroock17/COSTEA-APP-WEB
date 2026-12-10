@@ -20,7 +20,7 @@ const DUPLICATE = "Este costo o comprobante ya existe en el mes. Edita el regist
 /** Crea o edita un gasto del mes de trabajo (legacy: concept_edit + save_concept). */
 export async function saveConcept(_prev: ExpenseState, fd: FormData): Promise<ExpenseState> {
   const values = {
-    ...Object.fromEntries(["name", "referenceKey", "kind", "amount", "behavior", "basis", "justification", "active"].map((k) => [k, text(fd, k)])),
+    ...Object.fromEntries(["name", "referenceKey", "kind", "amount", "behavior", "basis", "activity", "justification", "active"].map((k) => [k, text(fd, k)])),
     targets: fd.getAll("targets").map(String),
     ...Object.fromEntries(["allocationLineId", "allocationQuantity", "allocationReferencePrice", "allocationEquivalentFactor"].map((k) => [k, text(fd, k)])),
   };
@@ -85,6 +85,7 @@ export async function saveConcept(_prev: ExpenseState, fd: FormData): Promise<Ex
     kind: v.kind,
     amount: v.amount as unknown as number,
     basis: v.basis,
+    activity: v.activity,
     behavior: v.behavior,
     justification: v.justification,
     targets: v.targets,

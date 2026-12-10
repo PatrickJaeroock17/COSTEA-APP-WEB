@@ -5,6 +5,7 @@ import { CreateRestaurant } from "@/components/app/create-restaurant";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { EmployeeAvatar } from "@/components/app/personal/avatar";
 import { NewEmployee, OperationsEditor } from "@/components/app/personal/forms";
+import { getActivities } from "@/lib/data/expenses";
 import { inputClass } from "@/components/auth/fields";
 import { canEdit, getAppContext } from "@/lib/auth";
 import { laborCost } from "@/lib/costing/costing";
@@ -224,7 +225,7 @@ async function DishesTab({
   editable: boolean;
   currency: string;
 }) {
-  const recipes = await getRecipeOptions(restaurantId);
+  const [recipes, activities] = await Promise.all([getRecipeOptions(restaurantId), getActivities(restaurantId)]);
   if (!recipes.length) return <p className="text-muted-foreground">Primero crea o trae platos en Platos y recetas.</p>;
   const recipe = recipes.find((x) => x.productId === selected) ?? recipes[0];
   const operations = recipe.work?.operations ?? [];
@@ -320,6 +321,7 @@ async function DishesTab({
             names={names}
             flags={{ noMaterials: recipe.work?.no_materials ?? false, noLabor: recipe.work?.no_labor ?? false }}
             hasLines={recipe.lines > 0}
+            activities={activities}
           />
         ) : (
           <ul className="space-y-2 text-sm">

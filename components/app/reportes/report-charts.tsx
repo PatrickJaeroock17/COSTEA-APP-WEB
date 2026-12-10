@@ -22,6 +22,10 @@ export const MarginChart = dynamic(() => import("./margin-chart"), {
   ssr: false,
   loading: skeleton("h-64"),
 });
+export const AbcChart = dynamic(() => import("./abc-chart"), {
+  ssr: false,
+  loading: skeleton("h-56"),
+});
 export const BudgetChart = dynamic(() => import("./budget-chart"), {
   ssr: false,
   loading: skeleton("h-60"),

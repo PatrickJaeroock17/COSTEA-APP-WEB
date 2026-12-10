@@ -12,6 +12,12 @@ describe("gastos del mes", () => {
     expect(normalize("  Gas   NATURAL ")).toBe("gas natural");
   });
 
+  it("la base por actividad exige actividad y las demás la descartan", () => {
+    expect(parseConcept({ ...base, basis: "activity", activity: "  Cocción   lenta " })).toMatchObject({ value: { basis: "activity", activity: "Cocción lenta" } });
+    expect(parseConcept({ ...base, basis: "activity", activity: " " })).toHaveProperty("errors.activity");
+    expect(parseConcept({ ...base, activity: "Cocción" })).toMatchObject({ value: { activity: null } });
+  });
+
   it("acepta destinatarios y excluir del cálculo", () => {
     expect(parseConcept({ ...base, targets: ["3", "3", "5"], active: undefined })).toMatchObject({ value: { targets: [3, 5], active: false } });
   });
