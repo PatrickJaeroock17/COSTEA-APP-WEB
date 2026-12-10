@@ -321,14 +321,14 @@ isOneToOne: false
                   ]
                 },"cost_concepts": {
                   Row: {
-                    "active": boolean,"amount": number,"basis": string,"behavior": string,"created_at": string,"id": number,"justification": string,"kind": string,"name": string,"period_id": number,"reference_key": string | null,"restaurant_id": string,"targets": NonNullable<Json>,"updated_at": string
+                    "active": boolean,"activity": string | null,"amount": number,"basis": string,"behavior": string,"created_at": string,"id": number,"justification": string,"kind": string,"name": string,"period_id": number,"reference_key": string | null,"restaurant_id": string,"targets": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"amount": number,"basis": string,"behavior": string,"created_at"?: string,"id"?: never,"justification": string,"kind": string,"name": string,"period_id": number,"reference_key"?: string | null,"restaurant_id": string,"targets"?: NonNullable<Json>,"updated_at"?: string
+                    "active"?: boolean,"activity"?: string | null,"amount": number,"basis": string,"behavior": string,"created_at"?: string,"id"?: never,"justification": string,"kind": string,"name": string,"period_id": number,"reference_key"?: string | null,"restaurant_id": string,"targets"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"amount"?: number,"basis"?: string,"behavior"?: string,"created_at"?: string,"id"?: never,"justification"?: string,"kind"?: string,"name"?: string,"period_id"?: number,"reference_key"?: string | null,"restaurant_id"?: string,"targets"?: NonNullable<Json>,"updated_at"?: string
+                    "active"?: boolean,"activity"?: string | null,"amount"?: number,"basis"?: string,"behavior"?: string,"created_at"?: string,"id"?: never,"justification"?: string,"kind"?: string,"name"?: string,"period_id"?: number,"reference_key"?: string | null,"restaurant_id"?: string,"targets"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {

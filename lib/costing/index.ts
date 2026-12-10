@@ -6,6 +6,8 @@ export * from "./recipes";
 export * from "./units";
 export * from "./payroll";
 export * from "./costing";
+export * from "./activities";
+export * from "./abc";
 export * from "./planning";
 export * from "./reports";
 export * from "./labor";

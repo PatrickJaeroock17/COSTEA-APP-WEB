@@ -47,6 +47,19 @@ describe("conceptos de gasto", () => {
     expect((await insert(A, [ra, period, "D", "d", "cif", "1", "equivalent", "fixed", "  ", "[]"]))?.code).toBe("23514");
   });
 
+  it("la base por actividad exige actividad y las demás no la admiten", async () => {
+    const abc = (name: string, basis: string, activity: string | null) =>
+      t.fails(
+        A,
+        "insert into cost_concepts (restaurant_id, period_id, name, kind, amount, basis, activity, behavior, justification) values ($1, $2, $3, 'cif', 1, $4, $5, 'fixed', 'x')",
+        [ra, period, name, basis, activity],
+      );
+    expect(await abc("Gas de cocina", "activity", "Cocción")).toBeNull();
+    expect((await abc("E", "activity", null))?.code).toBe("23514");
+    expect((await abc("F", "activity", "   "))?.code).toBe("23514");
+    expect((await abc("G", "equivalent", "Cocción"))?.code).toBe("23514");
+  });
+
   it("los destinatarios deben ser platos de este restaurante", async () => {
     const e = await insert(A, [ra, period, "Gas", "gas", "cif", "1", "equivalent", "fixed", "x", JSON.stringify([foreignDish])]);
     expect(e?.message).toMatch(/platos de este restaurante/);

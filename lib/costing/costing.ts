@@ -1,5 +1,6 @@
 // legacy: services/costing.py — motor Decimal v1: mano de obra, reparto, precios y plan mensual conciliado.
 import Decimal from "decimal.js";
+import { normalizeActivity } from "./activities";
 import {
   CENT,
   D,
@@ -24,6 +25,8 @@ export const ENGINE = "1.3.0";
 /* ------------------------------------------------------------------ */
 
 export type AllocationBasis = "equivalent" | "mod" | "sales";
+/** Base de un gasto: además de las generales, por actividad (ABC). El personal no la usa. */
+export type ConceptBasis = AllocationBasis | "activity";
 export type ConceptKind = "cif" | "admin" | "sales" | "finance" | "other";
 export type DirectBasis = "time" | "quantity";
 
@@ -209,7 +212,9 @@ export interface ConceptInput {
   name: string;
   kind: ConceptKind;
   amount: Num;
-  basis: AllocationBasis;
+  basis: ConceptBasis;
+  /** Actividad que reparte el gasto; solo con base "activity". */
+  activity?: string;
   /** Productos a los que aplica; vacío = todos. */
   targets: Key[];
   justification?: string;
@@ -375,6 +380,8 @@ export function calculatePlan(data: PlanInput): PlanResult {
   const staff = new Map<string, StaffRow>();
   const concepts: PlanConcept[] = data.concepts.map((c) => ({ ...c, amount: nonnegative(c.amount) }));
   const requirements = new Map<string, Requirement>();
+  /** Minutos por porción de cada actividad, por línea (inductor del ABC). */
+  const activityMinutes = new Map<Key, Map<string, Dec>>();
 
   for (const employee of data.staff) {
     const result = laborCost(employee);
@@ -484,6 +491,14 @@ export function calculatePlan(data: PlanInput): PlanResult {
       });
     }
 
+    // Cuentan todas las operaciones, también las de quien cobra por porción.
+    const byActivity = new Map<string, Dec>();
+    for (const operation of line.operations) {
+      const activity = normalizeActivity(operation.activity);
+      byActivity.set(activity, (byActivity.get(activity) ?? ZERO).plus(nonnegative(operation.minutes).div(output)));
+    }
+    activityMinutes.set(key, byActivity);
+
     const countedWorkers = new Set<string>();
     for (const operation of line.operations) {
       const employee = staff.get(String(operation.employeeId));
@@ -556,7 +571,9 @@ export function calculatePlan(data: PlanInput): PlanResult {
           ? new D(line.equivalentFactor)
           : concept.basis === "mod"
             ? rows.get(line.id)!.minutes
-            : new D(line.referencePrice);
+            : concept.basis === "activity"
+              ? (activityMinutes.get(line.id)?.get(normalizeActivity(concept.activity ?? "")) ?? ZERO)
+              : new D(line.referencePrice);
       bases.set(line.id, quantities.get(line.id)!.times(value));
     }
     const allocated = allocation(concept.amount, bases);
