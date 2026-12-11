@@ -150,7 +150,7 @@ async function Content({ searchParams }: Props) {
           <CardTitle>Costo por porción y precio</CardTitle>
           <CardDescription>Elige un plato para ver el desglose y cambiar su modalidad de precio.</CardDescription>
         </CardHeader>
-        <Table className="min-w-[920px]">
+        <Table className="min-w-[1040px]">
           <TableHeader>
             <TableRow>
               <TableHead>Plato</TableHead>
@@ -159,6 +159,7 @@ async function Content({ searchParams }: Props) {
               <TableHead numeric>Mano de obra</TableHead>
               <TableHead numeric>CIF y gastos</TableHead>
               <TableHead numeric>Costo total</TableHead>
+              <TableHead numeric>Precio sin IGV</TableHead>
               <TableHead numeric>Precio con IGV</TableHead>
               <TableHead numeric>Margen</TableHead>
               <TableHead className="sr-only">Ver</TableHead>
@@ -193,6 +194,7 @@ async function Content({ searchParams }: Props) {
                       </span>
                     )}
                   </TableCell>
+                  <TableCell numeric>{row.price ? formatMoney(row.price.net, r.currency) : <TableEmpty />}</TableCell>
                   <TableCell numeric className="font-bold text-heading">
                     {row.price ? formatMoney(row.price.final, r.currency) : <TableEmpty />}
                   </TableCell>
@@ -210,7 +212,7 @@ async function Content({ searchParams }: Props) {
             <TableRow>
               <TableCell colSpan={5}>Costo completo asignado a los platos</TableCell>
               <TableCell numeric>{formatMoney(result.totals.completeAssigned, r.currency)}</TableCell>
-              <TableCell colSpan={3} className="text-xs font-semibold text-muted-foreground">
+              <TableCell colSpan={4} className="text-xs font-semibold text-muted-foreground">
                 + mano de obra ociosa {formatMoney(result.totals.idle, r.currency)} y sin base {formatMoney(result.totals.unassigned, r.currency)} = {formatMoney(result.totals.costs, r.currency)}
               </TableCell>
             </TableRow>
