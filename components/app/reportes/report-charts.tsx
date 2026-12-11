@@ -22,6 +22,14 @@ export const MarginChart = dynamic(() => import("./margin-chart"), {
   ssr: false,
   loading: skeleton("h-64"),
 });
+export const MenuMatrixChart = dynamic(() => import("./menu-matrix-chart"), {
+  ssr: false,
+  loading: skeleton("h-[340px] sm:h-[400px]"),
+});
+export const MenuConveyor = dynamic(() => import("./menu-conveyor"), {
+  ssr: false,
+  loading: skeleton("h-[420px]"),
+});
 export const AbcChart = dynamic(() => import("./abc-chart"), {
   ssr: false,
   loading: skeleton("h-56"),
