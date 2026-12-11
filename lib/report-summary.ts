@@ -1,5 +1,6 @@
 // Pestañas de Reportes y alertas del Resumen. Solo lee lo que ya calculó el motor (PlanResult) y la
 // merma registrada: no hay fórmulas nuevas, solo comparaciones contra cero.
+import { type AbcDatum, signedMoney } from "@/lib/abc-view";
 import type { Dec } from "@/lib/costing/decimal";
 import type { PlanResult } from "@/lib/costing/costing";
 import { formatMoney } from "@/lib/format";
@@ -29,6 +30,8 @@ export function reportAlerts(
   result: Pick<PlanResult, "rows" | "staff" | "totals">,
   currency: string,
   waste?: { label: string; value: Dec; pending: boolean } | null,
+  /** Platos cuyo costo cambia de forma relevante con ABC. */
+  abcChanges: AbcDatum[] = [],
 ): ReportAlert[] {
   const t = result.totals;
   const alerts: ReportAlert[] = [];
@@ -78,6 +81,15 @@ export function reportAlerts(
       title: `CIF y gastos sin asignar: ${formatMoney(t.unassigned, currency)}`,
       text: "Algún concepto no tiene base para repartirse entre los platos.",
       tab: "personal",
+    });
+  }
+
+  if (abcChanges.length) {
+    alerts.push({
+      tone: "info",
+      title: `Con ABC cambia el costo de ${platos(abcChanges.length)}`,
+      text: `${list(abcChanges.map((d) => `${d.name} (${signedMoney(d.difference, currency)})`))}: revisa si su precio sigue alcanzando.`,
+      tab: "platos",
     });
   }
 

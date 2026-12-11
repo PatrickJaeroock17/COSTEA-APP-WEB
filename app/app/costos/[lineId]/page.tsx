@@ -2,12 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
+import { AbcWhy } from "@/components/app/costos/abc-why";
 import { PlanLineForm, RemoveLine } from "@/components/app/costos/forms";
 import { PlanStatusBox } from "@/components/app/costos/status";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { abcDifferences } from "@/lib/abc-view";
 import { canEdit, getAppContext } from "@/lib/auth";
+import { abcReasons, compareAbc } from "@/lib/costing/abc";
 import { D, decimalText } from "@/lib/costing/decimal";
 import { portionSummary } from "@/lib/costing/reports";
 import { evaluatePlan, getPlan } from "@/lib/data/plan";
@@ -42,13 +45,15 @@ async function Detail({ params }: Props) {
   const { data: ref } = await supabase.from("plan_lines").select("plan_id").eq("restaurant_id", r.id).eq("id", id).maybeSingle();
   const plan = ref ? await getPlan(r.id, ref.plan_id) : null;
   if (!plan) notFound();
-  const { result, lines } = await evaluatePlan(r.id, plan, { name: r.name, currency: r.currency });
+  const { input, result, lines } = await evaluatePlan(r.id, plan, { name: r.name, currency: r.currency });
   const line = lines.find((l) => l.id === id)!;
   const row = result.rows.find((x) => Number(x.id) === id)!;
   const summary = portionSummary(result, id, r.igvRate);
   const price = row.price;
   const editable = canEdit(r.role);
   const portions = formatQty(row.quantity);
+  const abc = compareAbc(input);
+  const change = abc.applies ? abcDifferences(abc).find((d) => d.id === String(row.id)) : undefined;
 
   return (
     <>
@@ -122,6 +127,8 @@ async function Detail({ params }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      {change && <AbcWhy change={change} reasons={abcReasons(abc, row.id)} currency={r.currency} />}
 
       {editable && (
         <Card className="mt-6">
